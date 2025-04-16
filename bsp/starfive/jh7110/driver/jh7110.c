@@ -343,17 +343,20 @@ void *get_ipi_handler()
 
 static void uart_config_fixup(struct uart_8250_data *conf)
 {
-    int root_rate, in_freq;
-    int div;
+	int root_rate;
+	int in_freq;
+	int div;
 
-    root_rate = get_peri_root_rate();
+	root_rate = get_peri_root_rate();
 
-    div = sys_readl(sys_crg_base + CLK_UART3_CORE_OFFSET + (conf->index - 3) * 0x8);
-    div = (div >> 8) & 0xffff;
-    in_freq = root_rate / div;
-    hal_printf("uart index %d in freq %d\n", conf->index, conf->uart8250_in_freq);
-    if (in_freq != conf->uart8250_in_freq)
-	conf->uart8250_in_freq = in_freq;
+	div = sys_readl(sys_crg_base + CLK_UART3_CORE_OFFSET + (conf->index - 3) * 0x8);
+	div = (div >> 8) & 0xffff;
+	in_freq = root_rate / div;
+	hal_printf("uart index %d, in_freq:%d, uart8250_in_freq: %d\n",
+		   conf->index, in_freq, conf->uart8250_in_freq);
+
+	if (in_freq != conf->uart8250_in_freq)
+		conf->uart8250_in_freq = in_freq;
 }
 
 static void jh7110_one_uart_init(struct uart_8250_data *conf)
@@ -375,7 +378,6 @@ static void jh7110_uart_init()
 {
     struct uart_8250_data *conf;
     int i;
-    int root_rate;
 
     for (i = 0; i < get_uart_config_num(); i++) {
 	conf = get_uart_config(i);
