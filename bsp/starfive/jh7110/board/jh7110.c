@@ -6,7 +6,9 @@
 #include "board.h"
 #include <riscv_io.h>
 #include "tick.h"
-#include "gpio.h"
+
+#include "hal_gpio.h"
+#include "drv_gpio.h"
 #include "drv_uart.h"
 #ifdef BSP_USING_RPMSG_LITE
 #include "rpmsg_platform.h"
@@ -416,7 +418,7 @@ static int pcie_post_init(struct pcie *pcie)
 
     sys_mdelay(100);
 
-    jh7110_gpio_direction_output(pcie->cfg.reset_gpio, 1);
+    hal_gpio_direction_output(pcie->cfg.reset_gpio, 1);
 
    /*
     * With a Downstream Port (<=5GT/s), software must wait a minimum
@@ -494,7 +496,7 @@ void pcie_plat_init(struct pcie *pcie)
     }
     pcie->cfg.mem64_log = 30;
     pcie->cfg.mem32_log = 27;
-    jh7110_gpio_direction_output(pcie->cfg.reset_gpio, 0);
+    hal_gpio_direction_output(pcie->cfg.reset_gpio, 0);
 
     /* Disable physical functions except #0 */
     for (i = 1; i < PLDA_FUNC_NUM; i++) {
@@ -523,7 +525,7 @@ void jh7110_driver_init(void)
     sys_wait_masteros_ready();
 
     jh7110_env_init();
-    hw_pin_init();
+    rt_hw_gpio_init();
 #if defined(BSP_USING_PCIE)
     rt_hw_pcie_init();
 #endif

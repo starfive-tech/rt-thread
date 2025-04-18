@@ -9,6 +9,7 @@
 
 #include <rtthread.h>
 #include <rtdevice.h>
+#include <stdio.h>
 
 static rt_device_t device;
 
@@ -43,7 +44,7 @@ int uart_init(void)
 static int uart_test(int argc, char *argv[])
 {
 	rt_err_t ret = 0;
-	char ch = 'c';
+	//char ch = 'c';
 
 	ret = uart_init();
 	if (ret) {
@@ -55,11 +56,13 @@ static int uart_test(int argc, char *argv[])
 		printf("Testing uart5\n");
 
 		/* test tx data */
-		//rt_device_write(device, 0, "abcdefg\n", rt_strlen("abcdefg\n"));
+		rt_device_write(device, 0, "abcdefg\n", rt_strlen("abcdefg\n"));
 
 		/* test rx data */
+/*
 		if (rt_device_read(device, 0, &ch, 1) == 1)
 			printf("%c\n", ch);
+*/
 
 		rt_thread_mdelay(1000);
 	}

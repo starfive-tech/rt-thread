@@ -5,7 +5,6 @@ from building import *
 cwd     = GetCurrentDir()
 src     = ['board.c']
 src	+= ['jh7110.c']
-src	+= ['gpio.c']
 
 CPPPATH = [cwd]
 
@@ -16,7 +15,7 @@ if GetDepend('BSP_USING_DEVKITS'):
     src += ['board_vf2.c']
     src += ['board_devkits.c']
 
-group = DefineGroup('Drivers', src, depend = [''], CPPPATH = CPPPATH)
+group = DefineGroup('Board', src, depend = [''], CPPPATH = CPPPATH)
 
 objs = [group]
 
