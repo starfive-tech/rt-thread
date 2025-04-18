@@ -6,6 +6,8 @@
 #ifndef __HAL_UART_H__
 #define __HAL_UART_H__
 
+#include "hal_io.h"
+
 /***************************** MACRO Definition ******************************/
 /* Out: Interrupt Enable Register */
 #define UART_IER_PTIME 0x80 /**< Enable Programmable THRE Interrupt Mode */
@@ -121,10 +123,6 @@
 #define UART_SRR_XFR 0x4 /**< XMIT FIFO Reset */
 
 #define MODE_X_DIV 16 /**< baud = f / 16 / div */
-
-#define __I	volatile const	/* Defines 'read only' permissions */
-#define __O	volatile	/* Defines 'write only' permissions */
-#define __IO	volatile	/* Defines 'read / write' permissions */
 
 typedef struct {
     union {

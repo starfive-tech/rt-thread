@@ -17,7 +17,7 @@ config PKGS_DIR
 
 source "$RTT_DIR/Kconfig"
 source "$PKGS_DIR/Kconfig"
-source "driver/Kconfig"
+source "board/Kconfig"
 
 config BOARD_RV64
     bool

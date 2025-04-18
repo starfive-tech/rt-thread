@@ -3,13 +3,14 @@
 #include <rtthread.h>
 #include <rtdevice.h>
 
-#include "gpio.h"
 #include "drv_uart.h"
 #include "encoding.h"
 #include "sbi.h"
 #if defined(BSP_USING_GMAC)
 #include "hal_gmac.h"
 #endif
+
+#include "hal_gpio.h"
 
 struct uart_pin {
 	char id;
@@ -197,10 +198,10 @@ void uart_set_pinctrl(int id)
 */
 
 	/* setting pinmux for uart5 */
-	jh7110_set_gpiomux(uart_pins_array[0].tx_pins, GPI_NONE,
+	hal_set_gpiomux(uart_pins_array[0].tx_pins, GPI_NONE,
 			   uart_pins_array[0].tx_select, GPOEN_ENABLE);
 
-	jh7110_set_gpiomux(uart_pins_array[0].rx_pins, uart_pins_array[0].rx_select,
+	hal_set_gpiomux(uart_pins_array[0].rx_pins, uart_pins_array[0].rx_select,
 			   GPOUT_LOW, GPOEN_DISABLE);
 }
 

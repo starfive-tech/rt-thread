@@ -2,7 +2,6 @@
 #include <rthw.h>
 #include <rtdevice.h>
 #include <rtthread.h>
-#include <riscv_io.h>
 
 #include "board.h"
 #include "hal_uart.h"

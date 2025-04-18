@@ -1,11 +1,19 @@
+/*
+ * Copyright (c) 2006-2020, RT-Thread Development Team
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Change Logs:
+ * Date               Author       	Notes
+ * 2025-04-16         Walker Chen	first version
+ */
 
-#include <rthw.h>
-#include <rtthread.h>
-#include "jh7110.h"
-#include "board.h"
+#include <stdio.h>
+#include <string.h>
+
+#include "hal_soc.h"
+#include "hal_io.h"
 #include "hal_gpio.h"
-#include "gpio.h"
-#include <riscv_io.h>
 
 #define GENERAL_MASK		(0xff)
 
@@ -35,6 +43,21 @@
 
 #define IOMUX_GPIO_IRQ		86
 
+static struct gpio_irq gpio_irq[HAL_GPIO_NUM];
+
+static struct gpio_irq *get_gpio_instance(int i)
+{
+	return &gpio_irq[i];
+}
+
+static unsigned long get_iomux_base(void)
+{
+	unsigned long sys_iomux_base;
+
+	sys_iomux_base = SYS_IOMUX_BASE;
+	return sys_iomux_base;
+}
+
 static int jh7110_sys_get_padcfg_base(unsigned int pin)
 {
 	if (pin < PAD_GMAC1_MDC)
@@ -61,8 +84,8 @@ static void jh7110_padcfg_rmw(unsigned int pin, unsigned int mask, unsigned int 
 	sys_clrsetbits(reg, mask, value);
 }
 
-void jh7110_set_gpiomux(unsigned int pin, unsigned int din,
-		unsigned int dout, unsigned int doen)
+void hal_set_gpiomux(unsigned int pin, unsigned int din,
+		     unsigned int dout, unsigned int doen)
 {
 	unsigned long base = get_iomux_base();
 	unsigned int offset = 4 * (pin / 4);
@@ -95,19 +118,7 @@ void jh7110_set_gpiomux(unsigned int pin, unsigned int din,
 		sys_clrsetbits(reg_din, imask, ival);
 }
 
-void jh7110_gpio_set(unsigned int gpio, int value)
-{
-	unsigned long base = get_iomux_base();
-	unsigned int offset = 4 * (gpio / 4);
-	unsigned int shift  = 8 * (gpio % 4);
-	void *reg_dout = (void *)(base + OUTPUT_BASE + offset);
-	unsigned int dout = (value ? GPOUT_HIGH : GPOUT_LOW) << shift;
-	unsigned int mask = GENERAL_MASK << shift;
-
-	sys_clrsetbits(reg_dout, mask, dout);
-}
-
-int jh7110_gpio_get_direction(unsigned int gpio)
+int hal_gpio_get_direction(int gpio)
 {
 	unsigned long base = get_iomux_base();
 	unsigned int offset = 4 * (gpio / 4);
@@ -123,29 +134,35 @@ int jh7110_gpio_get_direction(unsigned int gpio)
 		GPIO_LINE_DIRECTION_OUT : GPIO_LINE_DIRECTION_IN;
 }
 
-void jh7110_gpio_direction_input(unsigned int gpio)
+int hal_gpio_set_value(int gpio, uint8_t value)
 {
-	/* enable input and schmitt trigger */
-	jh7110_padcfg_rmw(gpio,
-			  JH7110_PADCFG_IE | JH7110_PADCFG_SMT,
-			  JH7110_PADCFG_IE | JH7110_PADCFG_SMT);
+	unsigned long base = get_iomux_base();
+	unsigned int offset = 4 * (gpio / 4);
+	unsigned int shift  = 8 * (gpio % 4);
+	void *reg_dout = (void *)(base + OUTPUT_BASE + offset);
+	unsigned int dout = (value ? GPOUT_HIGH : GPOUT_LOW) << shift;
+	unsigned int mask = GENERAL_MASK << shift;
 
-	jh7110_set_gpiomux(gpio, GPI_NONE, GPOUT_LOW, GPOEN_DISABLE);
+	sys_clrsetbits(reg_dout, mask, dout);
+
+/*
+	int n, shift;
+	uint32_t dout = value ? GPO_HIGH : GPO_LOW;
+
+	if (gpio < RGPIO_BEGIN) {
+		n = gpio >> 2;
+		shift = (gpio & 3) << 3;
+		sys_modl(gpio_regs->dout+n, 0x7f<<shift, dout<<shift);
+	} else {
+		int rgpio = gpio - RGPIO_BEGIN;
+		shift = rgpio << 3;
+		sys_modl(&rgpio_regs->dout, 0xf<<shift, dout<<shift);
+	}
+*/
+	return 0; 
 }
 
-void jh7110_gpio_direction_output(unsigned int gpio, int value)
-{
-	jh7110_set_gpiomux(gpio,
-			   GPI_NONE, value ? GPOUT_HIGH : GPOUT_LOW,
-			   GPOEN_ENABLE);
-
-	/* disable input, schmitt trigger and bias */
-	jh7110_padcfg_rmw(gpio,
-			  JH7110_PADCFG_IE | JH7110_PADCFG_SMT |
-			  JH7110_PADCFG_BIAS, 0);
-}
-
-int jh7110_gpio_input_get(unsigned int gpio)
+static int jh7110_gpio_input_get(int gpio)
 {
 	unsigned long base = get_iomux_base();
 	void *reg = (void *) (base + JH7110_SYS_GPIOIN
@@ -154,7 +171,7 @@ int jh7110_gpio_input_get(unsigned int gpio)
 	return !!(sys_readl(reg) & BIT(gpio % 32));
 }
 
-int jh7110_gpio_output_get(unsigned int gpio)
+static int jh7110_gpio_output_get(int gpio)
 {
 	unsigned long base = get_iomux_base();
 	unsigned int offset = 4 * (gpio / 4);
@@ -169,9 +186,95 @@ int jh7110_gpio_output_get(unsigned int gpio)
 	return dout;
 }
 
+int hal_gpio_get_value(int gpio)
+{
+	int value;
 
-#ifdef RT_USING_PIN
-#ifdef BSP_USING_GPIO
+	if (hal_gpio_get_direction(gpio) == GPIO_LINE_DIRECTION_OUT)
+		value = jh7110_gpio_output_get(gpio);
+	else
+		value = jh7110_gpio_input_get(gpio);
+	return value;
+/*
+	if (gpio < RGPIO_BEGIN) {
+		uint32_t n = gpio >> 5;
+		uint32_t shift = gpio & 0x1f;
+		return (uint8_t)((gpio_regs->din[n] >> shift) & 1);
+	} else {
+		int rgpio = gpio - RGPIO_BEGIN;
+		return (uint8_t)((rgpio_regs->din >> rgpio) & 1);
+	}
+*/
+}
+
+void hal_gpio_direction_input(int gpio)
+{
+	/* enable input and schmitt trigger */
+	jh7110_padcfg_rmw(gpio,
+			  JH7110_PADCFG_IE | JH7110_PADCFG_SMT,
+			  JH7110_PADCFG_IE | JH7110_PADCFG_SMT);
+
+	hal_set_gpiomux(gpio, GPI_NONE, GPOUT_LOW, GPOEN_DISABLE);
+}
+
+int hal_gpio_direction_output(int gpio, int value)
+{
+	/* Configure gpio direction as output */
+	hal_set_gpiomux(gpio,
+			GPI_NONE, value ? GPOUT_HIGH : GPOUT_LOW,
+			GPOEN_ENABLE);
+
+	/* disable input, schmitt trigger and bias */
+	jh7110_padcfg_rmw(gpio,
+			  JH7110_PADCFG_IE | JH7110_PADCFG_SMT |
+			  JH7110_PADCFG_BIAS, 0);
+	return 0;
+}
+
+void hal_gpio_set_pull(int gpio, gpio_pull_status_t pull)
+{
+	uint16_t mask, value;
+
+	mask = 0;
+	value = 0;
+
+	switch (pull) {
+	case GPIO_PULL_DOWN_DISABLED:
+		mask |= JH7110_PADCFG_BIAS;
+		value &= ~JH7110_PADCFG_BIAS;
+		break;
+	case GPIO_PULL_DOWN:
+		mask |= JH7110_PADCFG_BIAS;
+		value = (value & ~JH7110_PADCFG_BIAS) | JH7110_PADCFG_PD;
+		break;
+	case GPIO_PULL_UP:
+		mask |= JH7110_PADCFG_BIAS;
+		value = (value & ~JH7110_PADCFG_BIAS) | JH7110_PADCFG_PU;
+		break;
+	}
+
+	jh7110_padcfg_rmw(gpio, mask, value);
+}
+
+int hal_gpio_set_drive_level(int gpio, gpio_driving_level_t level)
+{
+	int ret = 0;
+
+	return ret;
+}
+
+int hal_gpio_get_drive_level(int gpio, gpio_driving_level_t *level)
+{
+	int ret = 0;
+
+	if (NULL == level) {
+		ret = -1;
+		return ret;
+	}
+
+	return ret;
+}
+
 static void jh7110_irq_ack(int gpio)
 {
 	void *base =  (void *)(get_iomux_base() + 4 * (gpio / 32));
@@ -197,11 +300,29 @@ static void jh7110_irq_unmask(int gpio)
 	sys_clrsetbits(base + JH7110_SYS_GPIOIE0, mask, mask);
 }
 
-static void jh7110_irq_set_mode(int pin, unsigned int mode)
+int hal_gpio_to_irq(int gpio)
+{
+	return IOMUX_GPIO_IRQ;
+}
+
+void hal_set_irq_mode(int pin, unsigned char mode,
+			void (*hdr)(void *args), void *args)
 {
 	void *base = (void *)(get_iomux_base() + 4 * (pin / 32));
 	unsigned int mask = BIT(pin % 32);
 	unsigned int irq_type, edge_both, polarity;
+
+	if ((gpio_irq[pin].mode == mode) &&
+		(gpio_irq[pin].irq_cb == hdr) &&
+		(gpio_irq[pin].arg == args))
+		return;
+
+	if (gpio_irq[pin].mode == mode) {
+		if (gpio_irq[pin].irq_cb != hdr)
+			gpio_irq[pin].irq_cb = hdr;
+		gpio_irq[pin].arg = args;
+		return;
+	}
 
 	switch (mode) {
 	case IRQ_MODE_RISING:
@@ -237,10 +358,52 @@ static void jh7110_irq_set_mode(int pin, unsigned int mode)
 	sys_clrsetbits(base + JH7110_SYS_GPIOIBE0, mask, edge_both);
 	sys_clrsetbits(base + JH7110_SYS_GPIOIEV0, mask, polarity);
 
-	return;
+	if (gpio_irq[pin].irq_cb != hdr)
+		gpio_irq[pin].irq_cb = hdr;
+	gpio_irq[pin].arg = args;
 }
 
-static void jh7110_sys_irq_handler(void *param)
+void hal_gpio_irq_detach(int gpio)
+{
+	jh7110_irq_mask(gpio);
+	jh7110_irq_ack(gpio);
+
+	gpio_irq[gpio].mode = -1;
+	gpio_irq[gpio].irq_cb = NULL;
+	gpio_irq[gpio].arg = NULL;
+}
+
+int hal_gpio_irq_enable(int gpio, unsigned char enabled)
+{
+	if (enabled)
+		jh7110_irq_unmask(gpio);
+	else
+		jh7110_irq_mask(gpio);
+
+	return 0;
+}
+
+void hal_gpio_irq_init(void)
+{
+	void *base = (void *)get_iomux_base();
+	int i;
+
+	/* mask all GPIO interrupts */
+	sys_writel(0U, base + JH7110_SYS_GPIOIE0);
+	sys_writel(0U, base + JH7110_SYS_GPIOIE1);
+
+	/* clear edge interrupt flags */
+	sys_writel(~0U, base + JH7110_SYS_GPIOIC0);
+	sys_writel(~0U, base + JH7110_SYS_GPIOIC1);
+
+	/* enable GPIO interrupts */
+	sys_writel(1U, base + JH7110_SYS_GPIOEN);
+
+	for (i = 0; i < HAL_GPIO_NUM; i++)
+		gpio_irq[i].mode = -1;
+}
+
+void hal_gpio_irq_handler(void *param)
 {
 	void *base = (void *)get_iomux_base();
 	struct gpio_irq *gpio_irq;
@@ -267,93 +430,3 @@ static void jh7110_sys_irq_handler(void *param)
 		}
 	}
 }
-
-static void jh7110_sys_init_hw(void)
-{
-	void *base = (void *)get_iomux_base();
-	int i;
-
-	/* mask all GPIO interrupts */
-	sys_writel(0U, base + JH7110_SYS_GPIOIE0);
-	sys_writel(0U, base + JH7110_SYS_GPIOIE1);
-	/* clear edge interrupt flags */
-	sys_writel(~0U, base + JH7110_SYS_GPIOIC0);
-	sys_writel(~0U, base + JH7110_SYS_GPIOIC1);
-	/* enable GPIO interrupts */
-	sys_writel(1U, base + JH7110_SYS_GPIOEN);
-}
-#endif
-
-void jh7110_pin_mode(unsigned int pin, unsigned int mode)
-{
-
-    if (mode == 0)
-	jh7110_gpio_direction_output(pin, GPOUT_LOW);
-    else if (mode == 1)
-	jh7110_gpio_direction_input(pin);
-
-    return;
-}
-
-static int jh7110_pin_write(unsigned int pin, unsigned int value)
-{
-    jh7110_gpio_set(pin, value);
-
-    return 0;
-}
-
-static int jh7110_pin_read(unsigned int pin)
-{
-    int ret;
-
-    if (jh7110_gpio_get_direction(pin) == GPIO_LINE_DIRECTION_OUT) {
-	ret = jh7110_gpio_output_get(pin);
-	//RT_ASSERT(ret < 2);
-    } else
-	ret = jh7110_gpio_input_get(pin);
-
-    return ret;
-}
-
-#ifdef BSP_USING_GPIO
-static int jh7110_pin_detach_irq(unsigned int pin)
-{
-    jh7110_irq_mask(pin);
-    jh7110_irq_ack(pin);
-
-    return 0;
-}
-
-static int jh7110_pin_irq_enable(unsigned int pin, unsigned int enabled)
-{
-    if (enabled) {
-	jh7110_irq_unmask(pin);
-    } else {
-	jh7110_irq_mask(pin);
-    }
-    return 0;
-}
-#endif
-#endif /*RT_USING_PIN */
-
-static struct gpio_hal_ops jh7110_pin_ops =
-{
-    .set_pin_mode = jh7110_pin_mode,
-    .pin_write    = jh7110_pin_write,
-    .pin_read     = jh7110_pin_read,
-#ifdef BSP_USING_GPIO
-    .init_gpio_irq = jh7110_sys_init_hw,
-    .gpio_irq_handler = jh7110_sys_irq_handler,
-    .set_irq_mode = jh7110_irq_set_mode,
-    .pin_detach_irq = jh7110_pin_detach_irq,
-    .pin_irq_enable =  jh7110_pin_irq_enable,
-#endif
-};
-
-void gpio_7110_set_ops(struct gpio_hal_data *data)
-{
-    data->ops = &jh7110_pin_ops;
-    data->irqno = IOMUX_GPIO_IRQ;
-    data->gpio_num = 64;
-}
-

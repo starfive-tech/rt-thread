@@ -5,19 +5,11 @@
  *
  * Change Logs:
  * Date               Author       	Notes
- * 2025-03-14         Walker Chen	first version
+ * 2025-04-14         Walker Chen	first version
  */
 
-#include <rthw.h>
-#include <rtdevice.h>
-#include <rtthread.h>
-#include <riscv_io.h>
-
-#include "board.h"
-#include "hal_uart.h"
-
 #include <stdio.h>
-#include "sbi.h"
+#include "hal_uart.h"
 
 static int32_t uart_set_lcr(uart_regs_t *regs, uint8_t databits,
 				uint8_t parity, uint8_t stopbits)
@@ -70,7 +62,7 @@ static int32_t uart_set_baudrate(uart_regs_t *regs, uint32_t clkrate,
 {
 	uint32_t bdiv;
 
-	rt_kprintf("uart_set_baudrate: clkrate = %d\n", clkrate);
+	printf("uart_set_baudrate: clkrate = %d\n", clkrate);
 
 	bdiv = (clkrate + 8 * baudrate) / (16 * baudrate);
 
@@ -89,7 +81,7 @@ int hal_uart_init(uart_regs_t *regs, const struct hal_uart_config *config)
 	uint32_t val;
 	uint32_t in_freq;
 
-	rt_kprintf("hal_uart_configure\n");
+	printf("hal_uart_configure...\n");
 
 	/* Disable all interrupts */
 	regs->ier = 0x0;
@@ -113,7 +105,7 @@ int hal_uart_init(uart_regs_t *regs, const struct hal_uart_config *config)
 	/* Set scratchpad */
 	regs->scr = 0x0;
 
-	return RT_EOK;
+	return 0;
 }
 
 void hal_uart_enable_irq(uart_regs_t *regs)
