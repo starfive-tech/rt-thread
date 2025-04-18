@@ -12,6 +12,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
+
 #include <netif/ethernetif.h>
 
 typedef enum gmac_phy_speed{

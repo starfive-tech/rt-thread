@@ -1,5 +1,3 @@
-
-
 #include "rtconfig.h"
 
 #if defined(BSP_USING_GMAC)
@@ -17,34 +15,24 @@
 #include "hal_gmac.h"
 #include "plic.h"
 
-#if 0
-#define DBG_ENABLE
-//#undef  DBG_ENABLE
-#define DBG_LEVEL  LOG_LVL_INFO
-#define DBG_SECTION_NAME  "gmac"
-#define DBG_COLOR
-#include <rtdbg.h>
-#endif
-
-enum
-{
-    GMAC_START = -1,
+enum {
+	GMAC_START = -1,
 #if defined(BSP_USING_GMAC0)
-    GMAC0_IDX,
+	GMAC0_IDX,
 #endif
 #if defined(BSP_USING_GMAC1)
-    GMAC1_IDX,
+	GMAC1_IDX,
 #endif
 #if defined(BSP_USING_EXT_GMAC)
-    GMAC_EXT_IDX,
+	GMAC_EXT_IDX,
 #endif
-    GMAC_CNT,
+	GMAC_CNT,
 };
 
 struct gmac_lwip_pbuf {
-    struct pbuf_custom p;
-    void *buf;
-    gmac_handle_t *gmacdev;
+	struct pbuf_custom p;
+	void *buf;
+	gmac_handle_t *gmacdev;
 };
 
 #define HAL_ETHERNET_MTU	1536
@@ -93,67 +81,66 @@ void sys_gmac_flush_dcache_range(unsigned long start, unsigned long end) {}
 
 void dw_gmac_pkt_dump(const char *msg, const struct pbuf *p)
 {
-    rt_uint32_t i;
-    rt_uint8_t *ptr = p->payload;
+	rt_uint32_t i;
+	rt_uint8_t *ptr = p->payload;
 
-    DW_GMAC_TRACE("%s %d byte\n", msg, p->tot_len);
+	DW_GMAC_TRACE("%s %d byte\n", msg, p->tot_len);
 
-    for (i = 0; i < p->tot_len; i++)
-    {
-        if ((i % 8) == 0)
-        {
-            DW_GMAC_TRACE("  ");
-        }
-        if ((i % 16) == 0)
-        {
-            DW_GMAC_TRACE("\r\n");
-        }
-        DW_GMAC_TRACE("%02x ", *ptr);
-        ptr++;
-    }
-    DW_GMAC_TRACE("\n\n");
+	for (i = 0; i < p->tot_len; i++) {
+		if ((i % 8) == 0)        
+			DW_GMAC_TRACE("  ");
+
+		if ((i % 16) == 0)
+			DW_GMAC_TRACE("\r\n");
+        
+		DW_GMAC_TRACE("%02x ", *ptr);
+		ptr++;
+	}
+	DW_GMAC_TRACE("\n\n");
 }
 
 void gmac_link_change(gmac_handle_t *dev,int up)
 {
-    if (up) {
-        rt_kprintf("gmac %s link up\n", dev->name);
-	if (dev->phy_dev->mode_changed) {
-	    dev->ops->set_speed_and_duplex(dev->priv);
-	    dev->phy_dev->mode_changed = 0;
+	if (up) {
+		rt_kprintf("gmac %s link up\n", dev->name);
+		if (dev->phy_dev->mode_changed) {
+			dev->ops->set_speed_and_duplex(dev->priv);
+			dev->phy_dev->mode_changed = 0;
+		}
+
+		eth_device_linkchange(&dev->eth, RT_TRUE);
+		dev->phy_dev->link_status = RT_TRUE;
+		if (!dev->phy_dev->pcie_netcard) {
+			plic_set_priority(dev->gmac_config.irq, 2);
+			rt_hw_plic_irq_enable(dev->gmac_config.irq);
+		}
+	} else {
+		rt_kprintf("gmac %s link down\n", dev->name);
+		if (!dev->phy_dev->pcie_netcard)
+			rt_hw_plic_irq_disable(dev->gmac_config.irq);
+		dev->phy_dev->link_status = RT_FALSE;
+		eth_device_linkchange(&dev->eth, RT_FALSE);
 	}
-	eth_device_linkchange(&dev->eth, RT_TRUE);
-	dev->phy_dev->link_status = RT_TRUE;
-	if (!dev->phy_dev->pcie_netcard) {
-	    plic_set_priority(dev->gmac_config.irq, 2);
-	    rt_hw_plic_irq_enable(dev->gmac_config.irq);
-	}
-    }
-    else {
-        rt_kprintf("gmac %s link down\n", dev->name);
-	if (!dev->phy_dev->pcie_netcard)
-	    rt_hw_plic_irq_disable(dev->gmac_config.irq);
-	dev->phy_dev->link_status = RT_FALSE;
-        eth_device_linkchange(&dev->eth, RT_FALSE);
-    }
 }
 
 static void rt_hw_gmac_isr(int irq, void *arg)
 {
-    gmac_handle_t *gmac = (gmac_handle_t *)arg;
-    rt_uint32_t status_dma_reg = 0;
-    int ret;
+	gmac_handle_t *gmac = (gmac_handle_t *)arg;
+	rt_uint32_t status_dma_reg = 0;
+	int ret;
 
-    rt_ubase_t level = rt_hw_interrupt_disable();
-    ret = gmac->ops->gmac_isr(gmac->priv);
-    if (ret < 0) {
-	rt_kprintf("isr: tx hard_error\n");
-	return;
-    }
-    if (ret & INT_RX) {
-	eth_device_ready(&gmac->eth);
-    }
-    rt_hw_interrupt_enable(level);
+	rt_ubase_t level = rt_hw_interrupt_disable();
+	ret = gmac->ops->gmac_isr(gmac->priv);
+	if (ret < 0) {
+		rt_kprintf("isr: tx hard_error\n");
+		return;
+	}
+
+	if (ret & INT_RX) {
+		eth_device_ready(&gmac->eth);
+	}
+
+	rt_hw_interrupt_enable(level);
 }
 
 void phy_link_detect(void *param)
@@ -246,14 +233,14 @@ static rt_err_t dw_gmac_control(rt_device_t device, int cmd, void *args)
 
 void dw_gmac_pbuf_free(struct pbuf *p)
 {
-    struct gmac_lwip_pbuf *lwip_buf = (void *)p;
-    gmac_handle_t *gmac_dev = lwip_buf->gmacdev;
+	struct gmac_lwip_pbuf *lwip_buf = (void *)p;
+	gmac_handle_t *gmac_dev = lwip_buf->gmacdev;
 
-    //SYS_ARCH_DECL_PROTECT(old_level);
-    //SYS_ARCH_PROTECT(old_level);
-    gmac_dev->ops->free_pkt(gmac_dev->priv, lwip_buf->buf);
-    memp_free_pool(lwip_buf->gmacdev->memp_rx_pool, lwip_buf);
-    //SYS_ARCH_UNPROTECT(old_level);
+	//SYS_ARCH_DECL_PROTECT(old_level);
+	//SYS_ARCH_PROTECT(old_level);
+	gmac_dev->ops->free_pkt(gmac_dev->priv, lwip_buf->buf);
+	memp_free_pool(lwip_buf->gmacdev->memp_rx_pool, lwip_buf);
+	//SYS_ARCH_UNPROTECT(old_level);
 }
 
 static rt_err_t dw_gmac_tx(rt_device_t dev, struct pbuf *p)
@@ -392,4 +379,3 @@ int rt_hw_gmac_init(void)
     return 0;
 }
 #endif /* HAL_GMAC_ENABLED */
-
