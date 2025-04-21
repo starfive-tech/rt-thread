@@ -24,37 +24,37 @@ struct rpmsg_lite_instance *rpmsg_lite[16];
 #define RPMSG_CTRL_NUM	12
 void rpmsg_lite_insance_init(void)
 {
-    int i;
-    void *rpmsg_mem = get_rpmsg_base();
+	int i;
+	void *rpmsg_mem = get_rpmsg_base();
 
-    for (i = 0; i < RPMSG_CTRL_NUM; i++) {
-	rpmsg_lite[i] = rpmsg_lite_remote_init((void *)rpmsg_mem,
-		    i, RL_NO_FLAGS);
-	rpmsg_mem += VIRTIO_INSTANCE_SIZE;
-    }
+	for (i = 0; i < RPMSG_CTRL_NUM; i++) {
+		rpmsg_lite[i] = rpmsg_lite_remote_init((void *)rpmsg_mem,
+						i, RL_NO_FLAGS);
+		rpmsg_mem += VIRTIO_INSTANCE_SIZE;
+	}
 }
 
 struct rpmsg_lite_instance* get_rpmsg_lite_instance(int id)
 {
-    return rpmsg_lite[id];
+	return rpmsg_lite[id];
 }
 #endif
 
 void jh7110_app_init(void)
 {
 #ifdef USING_RPMSG_ECHO_TEST
-    rpmsg_test();
+	rpmsg_test();
 #endif
 }
 
 int main(void)
 {
-    printf("Hello RISC-V\n");
+	printf("Hello RISC-V\n");
 
 #ifdef BSP_USING_RPMSG_LITE
-    rpmsg_lite_insance_init();
+	rpmsg_lite_insance_init();
 #endif
-    jh7110_driver_init();
-    jh7110_app_init();
-    return 0;
+	jh7110_driver_init();
+	jh7110_app_init();
+	return 0;
 }

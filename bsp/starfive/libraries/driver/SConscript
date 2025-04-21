@@ -3,8 +3,11 @@
 from building import *
 
 cwd     = GetCurrentDir()
-src     = Glob('*.c')
+src     = ['drv_gpio.c', 'drv_uart.c']
 CPPPATH = [cwd]
+
+if GetDepend('BSP_USING_GMAC'):
+	src += ['drv_gmac.c']
 
 group = DefineGroup('Drivers', src, depend = [''], CPPPATH = CPPPATH)
 
@@ -12,13 +15,7 @@ objs = [group]
 
 list = os.listdir(cwd)
 
-if GetDepend('BSP_USING_GMAC'):
-     objs = objs + SConscript(os.path.join('gmac', 'SConscript'))
-
 if GetDepend('BSP_USING_CAN'):
      objs = objs + SConscript(os.path.join('can', 'SConscript'))
-
-if GetDepend('BSP_USING_PCIE'):
-     objs = objs + SConscript(os.path.join('pcie', 'SConscript'))
 
 Return('objs')
