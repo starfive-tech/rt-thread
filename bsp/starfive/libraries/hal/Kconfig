@@ -52,7 +52,6 @@ config BSP_USING_SPI
 
 source "../libraries/hal/pcie/Kconfig"
 source "../libraries/hal/gmac/Kconfig"
-source "../libraries/driver/can/Kconfig"
 
 endmenu
 

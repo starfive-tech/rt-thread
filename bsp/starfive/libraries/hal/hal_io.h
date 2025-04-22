@@ -9,6 +9,8 @@
 #ifndef __HAL_IO_H__
 #define __HAL_IO_H__
 
+#include <stdint.h>
+
 #define __I	volatile const	/* Defines 'read only' permissions */
 #define __O	volatile	/* Defines 'write only' permissions */
 #define __IO	volatile	/* Defines 'read / write' permissions */
@@ -84,14 +86,10 @@ static inline void __raw_writel(uint32_t val, volatile void *addr)
 #define sys_clrsetbits(addr, clear, set) \
     sys_writel((sys_readl(addr) & ~(clear)) | (set), addr)
 
-#define BIT(n)		(1UL << (n))
+//#define BIT(n)		(1 << (n % 32))
 
 
 #if 0
-#define SYS_IO_TRACE_NONE   (0)
-#define SYS_IO_TRACE_READ   (1<<0)
-#define SYS_IO_TRACE_WRITE  (1<<1)
-
 #define SYS_CACHELINE_SIZE   64
 
 #define RISCV_FENCE(p, s) \
@@ -101,21 +99,6 @@ static inline void __raw_writel(uint32_t val, volatile void *addr)
 #define mb()         RISCV_FENCE(iorw,iorw)
 #define rmb()        RISCV_FENCE(ir,ir)
 #define wmb()        RISCV_FENCE(ow,ow)
-
-extern int __sys_io_trace;
-
-static inline void sys_set_io_trace(int flags)
-{
-    __sys_io_trace = flags;
-}
-
-static inline void sys_set_io_trace_message(int flags, const char *msg)
-{
-    if (msg) {
-        printf("\n---- trace io: %s ----\n", msg);
-    }
-    sys_set_io_trace(flags);
-}
 
 static inline uint64_t sys_to_sysport(uint64_t addr)
 {

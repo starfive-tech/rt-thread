@@ -15,6 +15,8 @@
 #include "hal_io.h"
 #include "hal_gpio.h"
 
+#define BIT(n)			(1 << (n % 32))
+
 #define GENERAL_MASK		(0xff)
 
 #define GPIO_LINE_DIRECTION_OUT 0

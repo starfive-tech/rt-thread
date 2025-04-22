@@ -102,6 +102,8 @@
 #define RT_USING_SERIAL
 #define RT_USING_SERIAL_V1
 #define RT_SERIAL_RB_BUFSZ 256
+#define RT_USING_CAN
+#define RT_CAN_USING_CANFD
 #define RT_USING_HWTIMER
 #define RT_USING_CPUTIME
 #define RT_USING_CPUTIME_RISCV
@@ -351,6 +353,8 @@
 #define BSP_USING_EXT_GMAC
 #define BSP_USING_PCIE
 #define BSP_USING_PCIE1
+#define BSP_USING_CAN
+#define BSP_USING_CAN0
 
 /* pcie Drivers Configuration */
 
@@ -360,6 +364,9 @@
 
 #define DWC_GMAC
 #define RTL_PCIE_GMAC
+
+/* CAN Drivers Configuration */
+#define CAST_CAN
 
 /* component Configuration */
 
