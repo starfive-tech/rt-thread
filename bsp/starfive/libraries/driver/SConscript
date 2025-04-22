@@ -9,13 +9,13 @@ CPPPATH = [cwd]
 if GetDepend('BSP_USING_GMAC'):
 	src += ['drv_gmac.c']
 
+if GetDepend('BSP_USING_CAN'):
+	src += ['drv_can.c']
+
 group = DefineGroup('Drivers', src, depend = [''], CPPPATH = CPPPATH)
 
 objs = [group]
 
 list = os.listdir(cwd)
-
-if GetDepend('BSP_USING_CAN'):
-     objs = objs + SConscript(os.path.join('can', 'SConscript'))
 
 Return('objs')

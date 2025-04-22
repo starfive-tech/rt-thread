@@ -17,7 +17,7 @@
 #include "hal_gmac.h"
 #endif
 #if defined(BSP_USING_CAN)
-#include "hal_can.h"
+#include "drv_can.h"
 #endif
 #if defined(BSP_USING_PCIE)
 #include "hal_pcie.h"
@@ -288,49 +288,46 @@ void gmac_plat_init(gmac_handle_t *gmac)
 #endif
 
 #if defined(BSP_USING_CAN)
-void can_plat_init(struct hal_canfd *ipms)
+void can_plat_init(struct starfive_can *can)
 {
-    unsigned int root_rate = get_peri_root_rate();
-    unsigned int div;
-    int can_rate = CAN_DEAULT_RATE;
+	unsigned int root_rate = get_peri_root_rate();
+	unsigned int div;
+	int can_rate = CAN_DEAULT_RATE;
 
-    ipms->cfg.clk_freq = can_rate;
+	can->can_handle.cfg.clk_freq = can_rate;
+	can->can_handle.cfg.index = can->can_handle.index;
 
-    root_rate = ROUNDUP(root_rate, can_rate);
-    div = root_rate / can_rate;
+	root_rate = ROUNDUP(root_rate, can_rate);
+	div = root_rate / can_rate;
 
-    can_set_board_config(ipms);
-    if (ipms->index == 0) {
+	can_set_board_config(&can->can_handle);
+	if (can->can_handle.index == 0) {
 #ifdef RT_USING_SMART
-	ipms->base = rt_ioremap(0x130d0000, 0x4000);
+		can->can_handle.base = rt_ioremap(0x130d0000, 0x4000);
 #else
-	ipms->base  = (void *)0x130d0000;
+		can->can_handle.base  = (void *)0x130d0000;
 #endif
-	ipms->irq = 112;
-	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3,
-			    GENMASK(17, 15), 0);
-	sys_setbits(sys_crg_base + CAN0_CTRL_CLK_APB, BIT(31));
-	sys_setbits(sys_crg_base + CAN0_CTRL_CLK_TIMER, BIT(31));
-	sys_setbits(sys_crg_base + CAN0_CTRL_CLK_CORE, BIT(31) | div);
-	if (ipms->cfg.is_canfd) {
-	    sys_setbits(sys_syscon_base + CAN0_FD_OFFSET, BIT(3));
-	}
-    } else {
+		can->can_handle.irq = 112;
+		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, GENMASK(17, 15), 0);
+		sys_setbits(sys_crg_base + CAN0_CTRL_CLK_APB, BIT(31));
+		sys_setbits(sys_crg_base + CAN0_CTRL_CLK_TIMER, BIT(31));
+		sys_setbits(sys_crg_base + CAN0_CTRL_CLK_CORE, BIT(31) | div);
+		if (can->can_handle.cfg.is_canfd)
+			sys_setbits(sys_syscon_base + CAN0_FD_OFFSET, BIT(3));
+	} else {
 #ifdef RT_USING_SMART
-	ipms->base = rt_ioremap(0x130e0000, 0x4000);
+		can->can_handle.base = rt_ioremap(0x130e0000, 0x4000);
 #else
-	ipms->base = (void *)0x130e0000;
+		can->can_handle.base = (void *)0x130e0000;
 #endif
-	ipms->irq = 113;
-	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3,
-			    GENMASK(20, 18), 0);
-	sys_setbits(sys_crg_base + CAN1_CTRL_CLK_APB, BIT(31));
-	sys_setbits(sys_crg_base + CAN1_CTRL_CLK_TIMER, BIT(31));
-	sys_setbits(sys_crg_base + CAN1_CTRL_CLK_CORE, BIT(31) | div);
-	if (ipms->cfg.is_canfd) {
-	    sys_setbits(sys_syscon_base + CAN1_FD_OFFSET, BIT(18));
+		can->can_handle.irq = 113;
+		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, GENMASK(20, 18), 0);
+		sys_setbits(sys_crg_base + CAN1_CTRL_CLK_APB, BIT(31));
+		sys_setbits(sys_crg_base + CAN1_CTRL_CLK_TIMER, BIT(31));
+		sys_setbits(sys_crg_base + CAN1_CTRL_CLK_CORE, BIT(31) | div);
+		if (can->can_handle.cfg.is_canfd)
+			sys_setbits(sys_syscon_base + CAN1_FD_OFFSET, BIT(18));
 	}
-    }
 }
 #endif
 
@@ -522,7 +519,7 @@ void pcie_plat_init(struct pcie *pcie)
 
 void jh7110_driver_init(void)
 {
-    sys_wait_masteros_ready();
+    //sys_wait_masteros_ready();
 
     jh7110_env_init();
     rt_hw_gpio_init();
@@ -533,6 +530,6 @@ void jh7110_driver_init(void)
     rt_hw_gmac_init();
 #endif
 #if defined(BSP_USING_CAN)
-    rt_hw_canfd_init();
+    rt_hw_can_init();
 #endif
 }

@@ -40,21 +40,23 @@ struct rpmsg_lite_instance* get_rpmsg_lite_instance(int id)
 }
 #endif
 
+/*
 void jh7110_app_init(void)
 {
 #ifdef USING_RPMSG_ECHO_TEST
 	rpmsg_test();
 #endif
 }
+*/
 
 int main(void)
 {
 	printf("Hello RISC-V\n");
 
 #ifdef BSP_USING_RPMSG_LITE
-	rpmsg_lite_insance_init();
+//	rpmsg_lite_insance_init();
 #endif
 	jh7110_driver_init();
-	jh7110_app_init();
+//	jh7110_app_init();
 	return 0;
 }

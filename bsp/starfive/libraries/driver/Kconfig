@@ -50,7 +50,4 @@ config BSP_USING_SPI
     default n
     select RT_USING_SPI
 
-source "../libraries/driver/can/Kconfig"
-
 endmenu
-

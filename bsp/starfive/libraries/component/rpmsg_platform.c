@@ -50,14 +50,14 @@ int rpmsg_handler(unsigned long msg_type)
 
 	mb_base = ipi_mb.rx_mbase;
 	rx_done_base = ipi_mb.rx_mbase + RX_DONE_OFFSET;
-	if (msg_type & BIT(IPI_MB_TYPE_RX)) {
+	if (msg_type & (0x1 << IPI_MB_TYPE_RX)) {
 		for (i = 0; i < IPI_MB_CHANS * MAX_DEV_PER_CHAN; i++) {
 			msg = rt_hw_atomic_exchange(&mb_base[i], 0);
 			if (msg)
 				env_isr(msg >> 16);
 		}
 	}
-	if (msg_type & BIT(IPI_MB_TYPE_TX)) {
+	if (msg_type & (0x1 << IPI_MB_TYPE_TX)) {
 		mb_base = (void *)rx_done_base;
 		for (i = 0; i < IPI_MB_CHANS * MAX_DEV_PER_CHAN; i++) {
 			msg = rt_hw_atomic_exchange(&mb_base[i], 0);

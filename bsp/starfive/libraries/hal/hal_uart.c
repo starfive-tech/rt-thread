@@ -86,7 +86,7 @@ int hal_uart_init(uart_regs_t *regs, const struct hal_uart_config *config)
 	/* Disable all interrupts */
 	regs->ier = 0x0;
 
-	if (regs < (void *)0x12000000)
+	if ((unsigned long)regs < 0x12000000)
 		in_freq = 24000000;
 	else
 		in_freq = 59400000;

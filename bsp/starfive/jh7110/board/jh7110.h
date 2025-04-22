@@ -68,8 +68,8 @@
 #define SYS_CRG_RESET0		0x2f8
 #define SYS_CRG_RESET1		0x2fc
 #define SYS_CRG_RESET2		0x300
-#define GMAC_CLK_AXI_RST	BIT(2)
-#define GMAC_CLK_AHB_RST	BIT(3)
+#define GMAC_CLK_AXI_RST	(0x1 << 2)
+#define GMAC_CLK_AHB_RST	(0x1 << 3)
 #define SYS_CRG_RESET3		0x304
 
 #define SYS_SYSCON_BASE		0x13030000
@@ -77,9 +77,9 @@
 #define CAN0_FD_OFFSET			0x10
 #define JH7110_PLL0_PD_OFFSET           0x18
 #define JH7110_PLL0_DACPD_SHIFT         24
-#define JH7110_PLL0_DACPD_MASK          BIT(24)
+#define JH7110_PLL0_DACPD_MASK          (0x1 << 24)
 #define JH7110_PLL0_DSMPD_SHIFT         25
-#define JH7110_PLL0_DSMPD_MASK          BIT(25)
+#define JH7110_PLL0_DSMPD_MASK		(0x1 << 25)
 #define JH7110_PLL0_FBDIV_OFFSET        0x1c
 #define JH7110_PLL0_FBDIV_SHIFT         0
 #define JH7110_PLL0_FBDIV_MASK          GENMASK(11, 0)
@@ -88,20 +88,20 @@
 
 #define JH7110_PLL1_PD_OFFSET           0x24
 #define JH7110_PLL1_DACPD_SHIFT         15
-#define JH7110_PLL1_DACPD_MASK          BIT(15)
+#define JH7110_PLL1_DACPD_MASK		(0x1 << 15)
 #define JH7110_PLL1_DSMPD_SHIFT         16
-#define JH7110_PLL1_DSMPD_MASK          BIT(16)
+#define JH7110_PLL1_DSMPD_MASK		(0x1 << 16)
 #define JH7110_PLL1_FBDIV_OFFSET        0x24
 #define JH7110_PLL1_FBDIV_SHIFT         17
 #define JH7110_PLL1_FBDIV_MASK          GENMASK(28, 17)
 #define JH7110_PLL1_FRAC_OFFSET         0x28
 #define JH7110_PLL1_PREDIV_OFFSET       0x2c
 
-#define JH7110_PLL2_PD_OFFSET           0x2c
-#define JH7110_PLL2_DACPD_SHIFT         15
-#define JH7110_PLL2_DACPD_MASK          BIT(15)
-#define JH7110_PLL2_DSMPD_SHIFT         16
-#define JH7110_PLL2_DSMPD_MASK          BIT(16)
+#define JH7110_PLL2_PD_OFFSET		0x2c
+#define JH7110_PLL2_DACPD_SHIFT		15
+#define JH7110_PLL2_DACPD_MASK		(0x1 << 15)
+#define JH7110_PLL2_DSMPD_SHIFT		16
+#define JH7110_PLL2_DSMPD_MASK		(0x1 << 16)
 #define JH7110_PLL2_FBDIV_OFFSET        0x2c
 #define JH7110_PLL2_FBDIV_SHIFT         17
 #define JH7110_PLL2_FBDIV_MASK          GENMASK(28, 17)
