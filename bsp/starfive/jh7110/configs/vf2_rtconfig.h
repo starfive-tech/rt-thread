@@ -104,6 +104,7 @@
 #define RT_SERIAL_RB_BUFSZ 256
 #define RT_USING_CAN
 #define RT_CAN_USING_CANFD
+#define RT_USING_I2C
 #define RT_USING_HWTIMER
 #define RT_USING_CPUTIME
 #define RT_USING_CPUTIME_RISCV
@@ -355,6 +356,7 @@
 #define BSP_USING_PCIE1
 #define BSP_USING_CAN
 #define BSP_USING_CAN0
+#define BSP_USING_I2C
 
 /* pcie Drivers Configuration */
 

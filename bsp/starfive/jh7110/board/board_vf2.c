@@ -222,31 +222,31 @@ int get_pcie_reset_gpio(int i)
 
 #ifdef BSP_USING_CAN
 struct can_pin {
-    char tx_pins;
-    char rx_pins;
-    char stb_pins;
-    char tx_select;
-    char stb_select;
-    char rx_select;
+	char tx_pins;
+	char rx_pins;
+	char stb_pins;
+	char tx_select;
+	char stb_select;
+	char rx_select;
 };
 
 static struct can_pin can_pins_array[] = {
-    {
-	.tx_pins = 25,
-	.rx_pins = 26,
-	.stb_pins = 28,
-	.tx_select = 0x6,
-	.stb_select = 0x3,
-	.rx_select = 1,
-    },
-    {
-	.tx_pins = 25,
-	.rx_pins = 26,
-	.stb_pins = 28,
-	.tx_select = 0x32,
-	.stb_select = 0x2f,
-	.rx_select = 0x26,
-    }
+	{
+		.tx_pins = 25,
+		.rx_pins = 26,
+		.stb_pins = 28,
+		.tx_select = 0x6,
+		.stb_select = 0x3,
+		.rx_select = 1,
+	},
+	{
+		.tx_pins = 25,
+		.rx_pins = 26,
+		.stb_pins = 28,
+		.tx_select = 0x32,
+		.stb_select = 0x2f,
+		.rx_select = 0x26,
+	}
 };
 
 static void can_set_pinctrl(int id)
@@ -266,6 +266,78 @@ void can_set_board_config(struct hal_canfd *can_handle)
 {
 	can_set_pinctrl(can_handle->index);
 	can_handle->cfg.is_canfd = 0;
+}
+#endif
+
+#ifdef BSP_USING_I2C
+
+/* i2c0 config */
+#define GPI_SYS_I2C0_CLK	9
+#define GPI_SYS_I2C0_DATA	10
+#define GPOEN_SYS_I2C0_CLK	5
+#define GPOEN_SYS_I2C0_DATA	6
+
+/* i2c1 config */
+#define GPI_SYS_I2C1_CLK	39
+#define GPI_SYS_I2C1_DATA	40
+#define GPOEN_SYS_I2C1_CLK	17
+#define GPOEN_SYS_I2C1_DATA	18
+
+/* i2c5 config */
+#define GPI_SYS_I2C5_CLK	79
+#define GPI_SYS_I2C5_DATA	80
+#define GPOEN_SYS_I2C5_CLK	42
+#define GPOEN_SYS_I2C5_DATA	43
+
+struct i2c_pin {
+	char scl_pin;
+	char sda_pin;
+	char clk_select;
+	char data_select;
+	char doen_clk;
+	char doen_data;
+};
+
+static struct i2c_pin i2c_pins_array[] = {
+	// i2c0
+	{
+		.scl_pin = 57,
+		.sda_pin = 58,
+		.clk_select = GPI_SYS_I2C0_CLK,
+		.data_select = GPI_SYS_I2C0_DATA,
+		.doen_clk = GPOEN_SYS_I2C0_CLK,
+		.doen_data = GPOEN_SYS_I2C0_DATA,
+	},
+/*
+	// i2c1
+	{
+		.scl_pin = 42,
+		.sda_pin = 43,
+		.clk_select = GPI_SYS_I2C1_CLK,
+		.data_select = GPI_SYS_I2C1_DATA,
+		.doen_clk = GPOEN_SYS_I2C1_CLK,
+		.doen_data = GPOEN_SYS_I2C1_DATA,
+	}
+
+	// i2c5
+	{
+		.scl_pin = 19,
+		.sda_pin = 20,
+		.clk_select = GPI_SYS_I2C5_CLK,
+		.data_select = GPI_SYS_I2C5_DATA,
+		.doen_clk = GPOEN_SYS_I2C5_CLK,
+		.doen_data = GPOEN_SYS_I2C5_DATA,
+	},
+*/
+};
+
+void i2c_set_pinctrl(int id)
+{
+	hal_set_gpiomux(i2c_pins_array[id].scl_pin, i2c_pins_array[id].clk_select,
+			GPOUT_LOW, i2c_pins_array[id].doen_clk);
+
+	hal_set_gpiomux(i2c_pins_array[id].sda_pin, i2c_pins_array[id].data_select,
+			GPOUT_LOW, i2c_pins_array[id].doen_data);
 }
 #endif
 

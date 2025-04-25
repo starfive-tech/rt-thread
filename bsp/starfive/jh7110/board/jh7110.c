@@ -22,6 +22,9 @@
 #if defined(BSP_USING_PCIE)
 #include "hal_pcie.h"
 #endif
+#if defined(BSP_USING_I2C)
+#include "drv_i2c.h"
+#endif
 
 unsigned long sys_crg_base;
 unsigned long sys_syscon_base;
@@ -308,6 +311,7 @@ void can_plat_init(struct starfive_can *can)
 		can->can_handle.base  = (void *)0x130d0000;
 #endif
 		can->can_handle.irq = 112;
+		#define SYS_CRG_RESET3 	0x304
 		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, GENMASK(17, 15), 0);
 		sys_setbits(sys_crg_base + CAN0_CTRL_CLK_APB, BIT(31));
 		sys_setbits(sys_crg_base + CAN0_CTRL_CLK_TIMER, BIT(31));
@@ -327,6 +331,40 @@ void can_plat_init(struct starfive_can *can)
 		sys_setbits(sys_crg_base + CAN1_CTRL_CLK_CORE, BIT(31) | div);
 		if (can->can_handle.cfg.is_canfd)
 			sys_setbits(sys_syscon_base + CAN1_FD_OFFSET, BIT(18));
+	}
+}
+#endif
+
+#if defined(BSP_USING_I2C)
+static uint32_t i2c_clock_freq(void)
+{
+	uint32_t i2c_clk = 0;
+	int root_rate;
+	int div;
+
+	root_rate = get_stg_axi_ahb_rate();
+
+	div = sys_readl(sys_crg_base + CLK_APB_BUS) & 0xf;
+	i2c_clk = root_rate / div;
+	//hal_printf("div=%d, root_rate=%d, i2c_clk=%d\n", div, root_rate, i2c_clk);
+
+	return i2c_clk;
+}
+
+void i2c_plat_init(struct starfive_i2c *i2c)
+{
+	i2c->core_clk = i2c_clock_freq();
+	i2c_set_pinctrl(i2c->index);
+
+	sys_setbits(sys_crg_base + CLK_APB0_CTRL, BIT(31));
+	if (i2c->index == 0) {
+		sys_setbits(sys_crg_base + I2C0_CLK_APB, BIT(31));
+		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET2, BIT(12), 0);
+		hal_printf("enable i2c0...\n");
+	} else if (i2c->index == 1) {
+		sys_setbits(sys_crg_base + I2C1_CLK_APB, BIT(31));
+		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET2, BIT(13), 0);
+		hal_printf("enable i2c1...\n");
 	}
 }
 #endif
@@ -519,17 +557,23 @@ void pcie_plat_init(struct pcie *pcie)
 
 void jh7110_driver_init(void)
 {
-    //sys_wait_masteros_ready();
+	//sys_wait_masteros_ready();
 
-    jh7110_env_init();
-    rt_hw_gpio_init();
+	hal_printf("jh7110_driver_init...\n");
+
+	jh7110_env_init();
+	rt_hw_gpio_init();
 #if defined(BSP_USING_PCIE)
-    rt_hw_pcie_init();
+	rt_hw_pcie_init();
 #endif
 #if defined(BSP_USING_GMAC)
-    rt_hw_gmac_init();
+	rt_hw_gmac_init();
 #endif
 #if defined(BSP_USING_CAN)
-    rt_hw_can_init();
+	rt_hw_can_init();
+#endif
+#if defined(BSP_USING_I2C)
+	hal_printf("rt_hw_i2c_init...\n");
+	rt_hw_i2c_init();
 #endif
 }
