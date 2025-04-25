@@ -88,43 +88,4 @@ static inline void __raw_writel(uint32_t val, volatile void *addr)
 
 //#define BIT(n)		(1 << (n % 32))
 
-
-#if 0
-#define SYS_CACHELINE_SIZE   64
-
-#define RISCV_FENCE(p, s) \
-    __asm__ __volatile__ ("fence " #p "," #s : : : "memory")
-
-/* These barriers need to enforce ordering on both devices or memory. */
-#define mb()         RISCV_FENCE(iorw,iorw)
-#define rmb()        RISCV_FENCE(ir,ir)
-#define wmb()        RISCV_FENCE(ow,ow)
-
-static inline uint64_t sys_to_sysport(uint64_t addr)
-{
-    return ((addr) >= DDR_MEMPORT_START && (addr) <= DDR_MEMPORT_END  ?  ((addr) + (DDR_SYSPORT_START - DDR_MEMPORT_START))  :  (addr));
-}
-
-static inline uint64_t sys_to_memport(uint64_t addr)
-{
-    return ((addr) >= DDR_SYSPORT_START && (addr) <= DDR_SYSPORT_END  ?  ((addr) - (DDR_SYSPORT_START - DDR_MEMPORT_START))  :  (addr));
-}
-
-/*FIXME:implement this function when need flush cache*/
-static inline int sys_flush(uint64_t start, uint64_t len)
-{
-    if(start >= DDR_MEMPORT_START && start <= DDR_MEMPORT_END)
-    {
-        unsigned long line = start;
-        while(line < (start + len))
-        {
-            *(unsigned long *)0x2010200 = line;
-            __asm__ __volatile__ ("fence.i");         // FENCE
-            line += SYS_CACHELINE_SIZE;
-        }
-    }
-    return 0;
-}
-#endif
-
 #endif /* __HAL_IO_H__ */

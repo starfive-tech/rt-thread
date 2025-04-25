@@ -1,4 +1,4 @@
-menu "General Drivers Configuration"
+menu "HAL Drivers Configuration"
 
 config BSP_USING_GMAC
     bool "Enable gmac driver"
@@ -26,10 +26,10 @@ config BSP_USING_CAN
     select RT_CAN_USING_CANFD
     if BSP_USING_CAN
     config BSP_USING_CAN0
-        bool "Enable CAN 0"
+        bool "Enable can 0"
         default n
     config BSP_USING_CAN1
-        bool "Enable CAN 1"
+        bool "Enable can 1"
         default n
     endif
 
@@ -42,6 +42,19 @@ config BSP_USING_PCIE
         default n
     config BSP_USING_PCIE1
         bool "Enable pcie 1"
+        default n
+    endif
+
+config BSP_USING_I2C
+    bool "Enable i2c driver"
+    default n
+    select RT_USING_I2C
+    if BSP_USING_I2C
+    config BSP_USING_I2C0
+        bool "Enable i2c 0"
+        default n
+    config BSP_USING_I2C1
+        bool "Enable i2c 1"
         default n
     endif
 

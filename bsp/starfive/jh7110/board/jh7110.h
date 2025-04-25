@@ -31,6 +31,8 @@
 #define BUS_ROOT		0x14
 #define AXI_CFG			0x1c
 #define STG_AXI_AHB		0x20
+#define CLK_APB_BUS		0x2c
+#define CLK_APB0_CTRL		0x30
 #define NOC_BUS_STG_AXI		0x180
 #define GMAC1_CLK_AHB 		0x184
 #define GMAC1_CLK_AXI 		0x188
@@ -53,6 +55,15 @@
 #define CAN1_CTRL_CLK_APB	0x1d8
 #define CAN1_CTRL_CLK_TIMER	0x1dc
 #define CAN1_CTRL_CLK_CORE	0x1e0
+
+#define I2C0_CLK_APB		0x228
+#define I2C1_CLK_APB		0x22c
+#define I2C2_CLK_APB		0x230
+#define I2C3_CLK_APB		0x234
+#define I2C4_CLK_APB		0x238
+#define I2C5_CLK_APB		0x23c
+#define I2C6_CLK_APB		0x240
+
 #define CLK_UART0_APB_OFFSET	0x244
 #define CLK_UART0_CORE_OFFSET	0x248
 #define CLK_UART1_APB_OFFSET	0x24c

@@ -47,6 +47,9 @@ int rt_hw_gmac_init(void);
 int rt_hw_pcie_init(void);
 int get_pcie_reset_gpio(int);
 #endif
+#if defined(BSP_USING_I2C)
+void i2c_set_pinctrl(int id);
+#endif
 unsigned long sys_cur_time_ms(void);
 void sys_udelay(int us);
 void sys_mdelay(int ms);
