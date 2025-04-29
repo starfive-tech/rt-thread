@@ -56,6 +56,14 @@
 #define CAN1_CTRL_CLK_TIMER	0x1dc
 #define CAN1_CTRL_CLK_CORE	0x1e0
 
+#define CLK_SPI0_APB		0x20c
+#define CLK_SPI1_APB		0x210
+#define CLK_SPI2_APB		0x214
+#define CLK_SPI3_APB		0x218
+#define CLK_SPI4_APB		0x21c
+#define CLK_SPI5_APB		0x220
+#define CLK_SPI6_APB		0x224
+
 #define I2C0_CLK_APB		0x228
 #define I2C1_CLK_APB		0x22c
 #define I2C2_CLK_APB		0x230

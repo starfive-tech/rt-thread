@@ -1,8 +1,11 @@
 #include <stdio.h>
 #include "tick.h"
 #include "board.h"
-#include "errno.h"
 #include "hal_i2c.h"
+
+#ifndef ETIMEDOUT
+#define ETIMEDOUT	110
+#endif
 
 /*
  * i2c_flush_rxfifo - Flushes the i2c RX FIFO

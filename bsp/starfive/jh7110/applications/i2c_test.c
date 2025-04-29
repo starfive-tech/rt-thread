@@ -31,7 +31,7 @@ static int i2c_test(int argc, char *argv[])
 
 	msgs.addr = DEV_ADDR;
 	msgs.flags = RT_I2C_RD;
-	msgs.buf = buf;
+	msgs.buf = (rt_uint8_t *)buf;
 	msgs.len = 2;
 
 	if (rt_i2c_transfer(i2c_bus, &msgs, 1) == 1) {

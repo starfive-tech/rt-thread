@@ -341,6 +341,64 @@ void i2c_set_pinctrl(int id)
 }
 #endif
 
+#ifdef BSP_USING_SPI
+/* spi0 function config */
+#define GPI_SYS_SPI0_RXD	28
+#define GPOUT_SYS_SPI0_TXD	32
+#define GPI_SYS_SPI0_CLK	26
+#define GPOUT_SYS_SPI0_CLK	30
+#define GPI_SYS_SPI0_FSS	27
+#define GPOUT_SYS_SPI0_FSS	31
+
+/* spi1 function config */
+#define GPI_SYS_SPI1_RXD	58
+#define GPOUT_SYS_SPI1_TXD	75
+#define GPI_SYS_SPI1_CLK	56
+#define GPOUT_SYS_SPI1_CLK	73
+#define GPI_SYS_SPI1_FSS	57
+#define GPOUT_SYS_SPI1_FSS	74
+
+struct spi_pin {
+	unsigned int mosi_pin;
+	unsigned int miso_pin;
+	unsigned int sclk_pin;
+	unsigned int cs_pin;
+};
+
+static struct spi_pin spi_pins_array[] = {
+	// spi0
+	{
+		.mosi_pin = 52,
+		.miso_pin = 53,
+		.sclk_pin = 48,
+		.cs_pin = 49,
+	},
+};
+
+void spi_set_pinctrl(int id)
+{
+	hal_set_gpiomux(spi_pins_array[id].mosi_pin, GPI_NONE,
+			GPOUT_SYS_SPI0_TXD, GPOEN_ENABLE);
+
+	hal_set_gpiomux(spi_pins_array[id].miso_pin, GPI_SYS_SPI0_RXD,
+			GPOUT_LOW, GPOEN_DISABLE);
+
+	hal_set_gpiomux(spi_pins_array[id].sclk_pin, GPI_SYS_SPI0_CLK,
+			GPOUT_SYS_SPI0_CLK, GPOEN_ENABLE);
+
+	hal_set_gpiomux(spi_pins_array[id].cs_pin, GPI_SYS_SPI0_FSS,
+			GPOUT_SYS_SPI0_FSS, GPOEN_ENABLE);
+}
+
+unsigned int spi_get_chipselect_number(int id)
+{
+	unsigned int cs_num;
+
+	cs_num = spi_pins_array[id].cs_pin;
+	return cs_num;
+}
+#endif
+
 
 void *get_rpmsg_sharemem_base()
 {

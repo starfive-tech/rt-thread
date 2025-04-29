@@ -102,20 +102,22 @@
 #define RT_USING_SERIAL
 #define RT_USING_SERIAL_V1
 #define RT_SERIAL_RB_BUFSZ 256
-#define RT_USING_CAN
-#define RT_CAN_USING_CANFD
+/* #define RT_USING_CAN */
+/* #define RT_CAN_USING_CANFD */
+#define RT_USING_I2C
 #define RT_USING_HWTIMER
 #define RT_USING_CPUTIME
 #define RT_USING_CPUTIME_RISCV
 #define CPUTIME_TIMER_FREQ 4000000
-#define RT_USING_I2C
-#define RT_USING_I2C_BITOPS
 #define RT_USING_PIN
 #define RT_USING_NULL
 #define RT_USING_ZERO
 #define RT_USING_RANDOM
 #define RT_USING_RTC
 #define RT_USING_KTIME
+#define RT_USING_SPI
+/* #define RT_USING_SFUD */
+/* #define RT_SFUD_USING_SFDP */
 
 /* Using USB */
 
@@ -238,12 +240,6 @@
 /* CYW43012 WiFi */
 
 
-/* BL808 WiFi */
-
-
-/* CYW43439 WiFi */
-
-
 /* IoT Cloud */
 
 
@@ -285,27 +281,13 @@
 
 /* peripheral libraries and drivers */
 
-/* HAL & SDK Drivers */
-
-/* STM32 HAL & SDK Drivers */
-
-
-/* Infineon HAL Packages */
-
-
-/* Kendryte SDK */
-
-
-/* WCH HAL & SDK Drivers */
-
-
-/* AT32 HAL & SDK Drivers */
-
-
 /* sensors drivers */
 
 
 /* touch drivers */
+
+
+/* Kendryte SDK */
 
 
 /* AI packages */
@@ -368,17 +350,18 @@
 #define ARCH_USING_NEW_CTX_SWITCH
 #define __STACKSIZE__ 8192
 
-/* HAL Drivers Configuration */
+/* General Drivers Configuration */
 
 #define BSP_USING_GMAC
 #define BSP_USING_GMAC1
 #define BSP_USING_EXT_GMAC
-#define BSP_USING_CAN
-#define BSP_USING_CAN0
 #define BSP_USING_PCIE
 #define BSP_USING_PCIE1
+/* #define BSP_USING_CAN */
+/* #define BSP_USING_CAN0 */
 #define BSP_USING_I2C
-#define BSP_USING_I2C0
+#define BSP_USING_SPI
+#define BSP_USING_SPI0
 
 /* pcie Drivers Configuration */
 
@@ -389,7 +372,8 @@
 #define DWC_GMAC
 #define RTL_PCIE_GMAC
 
-/* General Drivers Configuration */
+/* CAN Drivers Configuration */
+/* #define CAST_CAN */
 
 /* component Configuration */
 
