@@ -25,6 +25,9 @@
 #if defined(BSP_USING_I2C)
 #include "drv_i2c.h"
 #endif
+#if defined(BSP_USING_SPI)
+#include "drv_spi.h"
+#endif
 
 unsigned long sys_crg_base;
 unsigned long sys_syscon_base;
@@ -335,25 +338,25 @@ void can_plat_init(struct starfive_can *can)
 }
 #endif
 
-#if defined(BSP_USING_I2C)
-static uint32_t i2c_clock_freq(void)
+static uint32_t get_apb0_clock(void)
 {
-	uint32_t i2c_clk = 0;
+	uint32_t core_clk = 0;
 	int root_rate;
 	int div;
 
 	root_rate = get_stg_axi_ahb_rate();
 
 	div = sys_readl(sys_crg_base + CLK_APB_BUS) & 0xf;
-	i2c_clk = root_rate / div;
-	//hal_printf("div=%d, root_rate=%d, i2c_clk=%d\n", div, root_rate, i2c_clk);
+	core_clk = root_rate / div;
+	hal_printf("div=%d, root_rate=%d, core_clk=%d\n", div, root_rate, core_clk);
 
-	return i2c_clk;
+	return core_clk;
 }
 
+#if defined(BSP_USING_I2C)
 void i2c_plat_init(struct starfive_i2c *i2c)
 {
-	i2c->core_clk = i2c_clock_freq();
+	i2c->core_clk = get_apb0_clock();
 	i2c_set_pinctrl(i2c->index);
 
 	sys_setbits(sys_crg_base + CLK_APB0_CTRL, BIT(31));
@@ -365,6 +368,30 @@ void i2c_plat_init(struct starfive_i2c *i2c)
 		sys_setbits(sys_crg_base + I2C1_CLK_APB, BIT(31));
 		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET2, BIT(13), 0);
 		hal_printf("enable i2c1...\n");
+	}
+}
+#endif
+
+#if defined(BSP_USING_SPI)
+void spi_plat_init(struct starfive_spi *spi)
+{
+	spi->core_clk = get_apb0_clock();
+	spi->cs_num = spi_get_chipselect_number(spi->spi_handle.index);
+	spi_set_pinctrl(spi->spi_handle.index);
+
+	sys_setbits(sys_crg_base + CLK_APB0_CTRL, BIT(31));
+	if (spi->spi_handle.index == 0) {
+		spi->spi_handle.base = (void *)0x10060000;
+
+		sys_setbits(sys_crg_base + CLK_SPI0_APB, BIT(31));
+		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET2, BIT(5), 0);
+		hal_printf("enable spi0...\n");
+	} else if (spi->spi_handle.index == 1) {
+		spi->spi_handle.base = (void *)0x10070000;
+
+		sys_setbits(sys_crg_base + CLK_SPI1_APB, BIT(31));
+		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET2, BIT(6), 0);
+		hal_printf("enable spi1...\n");
 	}
 }
 #endif
@@ -573,7 +600,10 @@ void jh7110_driver_init(void)
 	rt_hw_can_init();
 #endif
 #if defined(BSP_USING_I2C)
-	hal_printf("rt_hw_i2c_init...\n");
 	rt_hw_i2c_init();
+#endif
+#if defined(BSP_USING_SPI)
+	hal_printf("rt_hw_spi_init...\n");
+	rt_hw_spi_init();
 #endif
 }

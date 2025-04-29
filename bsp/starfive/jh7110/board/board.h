@@ -11,6 +11,7 @@
 #ifndef BOARD_H__
 #define BOARD_H__
 
+#include <rtthread.h>
 #include <rtconfig.h>
 
 extern unsigned int __bss_start;
@@ -50,6 +51,11 @@ int get_pcie_reset_gpio(int);
 #if defined(BSP_USING_I2C)
 void i2c_set_pinctrl(int id);
 #endif
+#if defined(BSP_USING_SPI)
+void spi_set_pinctrl(int id);
+unsigned int spi_get_chipselect_number(int id);
+#endif
+
 unsigned long sys_cur_time_ms(void);
 void sys_udelay(int us);
 void sys_mdelay(int ms);

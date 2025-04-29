@@ -102,8 +102,8 @@
 #define RT_USING_SERIAL
 #define RT_USING_SERIAL_V1
 #define RT_SERIAL_RB_BUFSZ 256
-#define RT_USING_CAN
-#define RT_CAN_USING_CANFD
+/* #define RT_USING_CAN */
+/* #define RT_CAN_USING_CANFD */
 #define RT_USING_I2C
 #define RT_USING_HWTIMER
 #define RT_USING_CPUTIME
@@ -115,6 +115,9 @@
 #define RT_USING_RANDOM
 #define RT_USING_RTC
 #define RT_USING_KTIME
+#define RT_USING_SPI
+/* #define RT_USING_SFUD */
+/* #define RT_SFUD_USING_SFDP */
 
 /* Using USB */
 
@@ -354,9 +357,11 @@
 #define BSP_USING_EXT_GMAC
 #define BSP_USING_PCIE
 #define BSP_USING_PCIE1
-#define BSP_USING_CAN
-#define BSP_USING_CAN0
+/* #define BSP_USING_CAN */
+/* #define BSP_USING_CAN0 */
 #define BSP_USING_I2C
+#define BSP_USING_SPI
+#define BSP_USING_SPI0
 
 /* pcie Drivers Configuration */
 
@@ -368,7 +373,7 @@
 #define RTL_PCIE_GMAC
 
 /* CAN Drivers Configuration */
-#define CAST_CAN
+/* #define CAST_CAN */
 
 /* component Configuration */
 
