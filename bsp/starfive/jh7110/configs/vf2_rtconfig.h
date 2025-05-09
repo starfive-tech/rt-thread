@@ -116,6 +116,7 @@
 #define RT_USING_RTC
 #define RT_USING_KTIME
 #define RT_USING_SPI
+#define RT_USING_QSPI
 /* #define RT_USING_SFUD */
 /* #define RT_SFUD_USING_SFDP */
 
@@ -362,6 +363,7 @@
 #define BSP_USING_I2C
 #define BSP_USING_SPI
 #define BSP_USING_SPI0
+#define BSP_USING_QSPI
 
 /* pcie Drivers Configuration */
 

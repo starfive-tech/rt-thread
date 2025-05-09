@@ -37,8 +37,8 @@
 
 #define min(a,b)		((a) < (b) ? (a) : (b))
 
-uint8_t tx_buf[4096];
-uint8_t rx_buf[4096];
+static uint8_t tx_buf[4096];
+static uint8_t rx_buf[4096];
 
 int flash_cmd_status_poll_enable(struct rt_spi_device *spi_dev, unsigned long timeout)
 {
@@ -50,6 +50,7 @@ int flash_cmd_status_poll_enable(struct rt_spi_device *spi_dev, unsigned long ti
     uint8_t poll_bit = FLASH_ENABLE; 
 
     do {
+	// CQSPI_STIG_READ
         ret = rt_spi_send_then_recv(spi_dev, &cmd, 1, &status, 1);
         if (ret)
             return ret;
@@ -72,6 +73,7 @@ int flash_cmd_is_completed(struct rt_spi_device *spi_dev, unsigned long timeout)
 	uint8_t poll_bit = STATUS_WIP;
 
     do {
+	// CQSPI_STIG_READ
 	ret = rt_spi_send_then_recv(spi_dev, &cmd, 1, &status, 1);
         if (ret)
             return ret;
@@ -116,7 +118,7 @@ int flash_write(struct rt_spi_device *spi_dev, uint32_t offset,
 
 	flash_cmd_status_poll_enable(spi_dev, timeout);
 
-//        ret = spi_flash_cmd_write(spi_dev, cmd, 4, (unsigned char*)buf + actual, chunk_len);
+	// CQSPI_WRITE because addr_len > 0
 	ret = rt_spi_send_then_send(spi_dev, cmd, 4, (unsigned char *)buf + actual, chunk_len);
         if (ret < 0) {
             printf("SF: write failed\n");
@@ -202,6 +204,7 @@ int flash_read(struct rt_spi_device *spi_dev, uint32_t offset,
             return -1;
         }
 */
+	// CQSPI_READ
 	ret = rt_spi_send_then_recv(spi_dev, cmd, sizeof(cmd), data + actual, chunk_len);
 	if (ret != RT_EOK) {
 		printf("flash_read failed\n");
@@ -245,6 +248,7 @@ static void spi_w25q_sample(int argc, char *argv[])
 		return;
 	}
 
+	// CQSPI_STIG_READ
 	rt_spi_send_then_recv(spi_dev, &cmd_read_id, 1, idcode, IDCODE_LEN);
 	rt_kprintf("use rt_spi_send_then_recv() read w25q128 ID is:%x%x%x\n",
 		   idcode[0], idcode[1], idcode[2]);

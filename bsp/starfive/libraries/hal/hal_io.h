@@ -9,13 +9,28 @@
 #ifndef __HAL_IO_H__
 #define __HAL_IO_H__
 
-#include <stdint.h>
-
 #define __I	volatile const	/* Defines 'read only' permissions */
 #define __O	volatile	/* Defines 'write only' permissions */
 #define __IO	volatile	/* Defines 'read / write' permissions */
 
+#define HAL_BIT(pos)		(1U << (pos))
 
+#define rounddown(x, y) (				\
+{							\
+	typeof(x) __x = (x);				\
+	__x - (__x % (y));				\
+}							\
+)
+
+#define uswap_32(x) \
+	((((x) & 0xff000000) >> 24) | \
+	 (((x) & 0x00ff0000) >>  8) | \
+	 (((x) & 0x0000ff00) <<  8) | \
+	 (((x) & 0x000000ff) << 24))
+
+#define cpu_to_be32(x)		uswap_32(x)
+
+/*
 static inline uint8_t __raw_readb(const volatile void *addr)
 {
     uint8_t val;
@@ -67,7 +82,6 @@ static inline void __raw_writel(uint32_t val, volatile void *addr)
                  : "r"(val), "r"(addr));
 }
 
-
 #define sys_readb(c)    (__raw_readb((const volatile void *)c))
 #define sys_readw(c)    (__raw_readw((const volatile void *)c))
 #define sys_readl(c)    (__raw_readl((const volatile void *)c))
@@ -85,7 +99,7 @@ static inline void __raw_writel(uint32_t val, volatile void *addr)
 
 #define sys_clrsetbits(addr, clear, set) \
     sys_writel((sys_readl(addr) & ~(clear)) | (set), addr)
+*/
 
-//#define BIT(n)		(1 << (n % 32))
 
 #endif /* __HAL_IO_H__ */
