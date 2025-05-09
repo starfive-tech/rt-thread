@@ -32,7 +32,11 @@
 #define AXI_CFG			0x1c
 #define STG_AXI_AHB		0x20
 #define CLK_APB_BUS		0x2c
+#define CLK_AHB1_CTRL		0x28
 #define CLK_APB0_CTRL		0x30
+#define CLK_QSPI_AHB		0x15c
+#define CLK_QSPI_APB		0x160
+#define CLK_QSPI_REF		0x168
 #define NOC_BUS_STG_AXI		0x180
 #define GMAC1_CLK_AHB 		0x184
 #define GMAC1_CLK_AXI 		0x188

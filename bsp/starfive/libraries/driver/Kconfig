@@ -71,4 +71,9 @@ config BSP_USING_SPI
         default n
     endif
 
+config BSP_USING_QSPI
+    bool "Enable qspi driver"
+    default n
+    select RT_USING_QSPI
+
 endmenu

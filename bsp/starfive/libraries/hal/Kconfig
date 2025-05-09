@@ -63,6 +63,11 @@ config BSP_USING_SPI
     default n
     select RT_USING_SPI
 
+config BSP_USING_QSPI
+    bool "Enable qspi driver"
+    default n
+    select RT_USING_QSPI
+
 source "../libraries/hal/pcie/Kconfig"
 source "../libraries/hal/gmac/Kconfig"
 

@@ -28,6 +28,9 @@
 #if defined(BSP_USING_SPI)
 #include "drv_spi.h"
 #endif
+#if defined(BSP_USING_QSPI)
+#include "drv_qspi.h"
+#endif
 
 unsigned long sys_crg_base;
 unsigned long sys_syscon_base;
@@ -396,6 +399,32 @@ void spi_plat_init(struct starfive_spi *spi)
 }
 #endif
 
+#if defined(BSP_USING_QSPI)
+void qspi_plat_init(struct stf_qspi_bus *qspi)
+{
+	/* 
+	 * get clock from system:
+	 * qspi_apb_clk = 49500000, qspi_ahb_clk = 198000000, qspi_ref_clk = 150000000
+	 *
+	 */
+	qspi->plat->regbase = (void *)0x13010000;
+	qspi->plat->ahbbase = (void *)0x21000000;
+
+	/* setting clock */
+	sys_setbits(sys_crg_base + CLK_QSPI_APB, BIT(31));
+	sys_setbits(sys_crg_base + CLK_AHB1_CTRL, BIT(31));
+	sys_setbits(sys_crg_base + CLK_QSPI_AHB, BIT(31));
+	sys_setbits(sys_crg_base + CLK_QSPI_REF, BIT(31));
+
+	/* setting reset */
+	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET1, BIT(30), 0);
+	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET1, BIT(29), 0);
+	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET1, BIT(31), 0);
+	hal_printf("enable qspi...\n");
+}
+#endif
+
+
 void *get_ipi_handler()
 {
 #ifdef BSP_USING_RPMSG_LITE
@@ -603,7 +632,10 @@ void jh7110_driver_init(void)
 	rt_hw_i2c_init();
 #endif
 #if defined(BSP_USING_SPI)
-	hal_printf("rt_hw_spi_init...\n");
 	rt_hw_spi_init();
+#endif
+#if defined(BSP_USING_QSPI)
+	hal_printf("rt_hw_qspi_bus_init...\n");
+	rt_hw_qspi_bus_init();
 #endif
 }

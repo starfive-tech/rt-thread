@@ -399,7 +399,6 @@ unsigned int spi_get_chipselect_number(int id)
 }
 #endif
 
-
 void *get_rpmsg_sharemem_base()
 {
 	return (void *)0x6e400000;
