@@ -141,7 +141,7 @@ rt_err_t rt_hw_spi_device_attach(const char *bus_name, const char *device_name,
 
 	ret = rt_spi_bus_attach_device_cspin(spi_device, device_name,
 					     bus_name, cs_pin, spi);
-	rt_kprintf("rt_spi_bus_attach_device_cspin ret=%d\n", ret);
+	//rt_kprintf("rt_spi_bus_attach_device_cspin ret=%d\n", ret);
 	return ret;
 }
 

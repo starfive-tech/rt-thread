@@ -399,6 +399,18 @@ unsigned int spi_get_chipselect_number(int id)
 }
 #endif
 
+#if defined(BSP_USING_PWM)
+#define PWM_CHANNEL0_PIN	46
+#define GPOUT_SYS_PWM_CHANNEL0	24
+#define GPOEN_SYS_PWM0_CHANNEL0	9
+
+void pwm_set_pinctrl(void)
+{
+	hal_set_gpiomux(PWM_CHANNEL0_PIN, GPI_NONE,
+			GPOUT_SYS_PWM_CHANNEL0, GPOEN_SYS_PWM0_CHANNEL0);
+}
+#endif
+
 void *get_rpmsg_sharemem_base()
 {
 	return (void *)0x6e400000;

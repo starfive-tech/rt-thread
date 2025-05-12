@@ -31,6 +31,9 @@
 #if defined(BSP_USING_QSPI)
 #include "drv_qspi.h"
 #endif
+#if defined(BSP_USING_PWM)
+#include "drv_pwm.h"
+#endif
 
 unsigned long sys_crg_base;
 unsigned long sys_syscon_base;
@@ -388,13 +391,13 @@ void spi_plat_init(struct starfive_spi *spi)
 
 		sys_setbits(sys_crg_base + CLK_SPI0_APB, BIT(31));
 		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET2, BIT(5), 0);
-		hal_printf("enable spi0...\n");
+		//hal_printf("enable spi0...\n");
 	} else if (spi->spi_handle.index == 1) {
 		spi->spi_handle.base = (void *)0x10070000;
 
 		sys_setbits(sys_crg_base + CLK_SPI1_APB, BIT(31));
 		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET2, BIT(6), 0);
-		hal_printf("enable spi1...\n");
+		//hal_printf("enable spi1...\n");
 	}
 }
 #endif
@@ -420,10 +423,27 @@ void qspi_plat_init(struct stf_qspi_bus *qspi)
 	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET1, BIT(30), 0);
 	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET1, BIT(29), 0);
 	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET1, BIT(31), 0);
-	hal_printf("enable qspi...\n");
+	//hal_printf("enable qspi...\n");
 }
 #endif
 
+#if defined(BSP_USING_PWM)
+void pwm_plat_init(struct stf_pwm *pwm)
+{
+	pwm->regbase = (void *)0x120d0000;
+	pwm->pwm_chip_offset = 0x8000;
+	pwm->clk_rate = get_apb0_clock();
+
+	/* setting clock */
+	sys_setbits(sys_crg_base + CLK_PWM_APB, BIT(31));
+
+	/* setting reset */
+	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, BIT(12), 0);
+
+	/* setting pinctrl */
+	pwm_set_pinctrl();
+}
+#endif
 
 void *get_ipi_handler()
 {
@@ -635,7 +655,10 @@ void jh7110_driver_init(void)
 	rt_hw_spi_init();
 #endif
 #if defined(BSP_USING_QSPI)
-	hal_printf("rt_hw_qspi_bus_init...\n");
 	rt_hw_qspi_bus_init();
+#endif
+#if defined(BSP_USING_PWM)
+	hal_printf("rt_hw_pwm_init...\n");
+	rt_hw_pwm_init();
 #endif
 }
