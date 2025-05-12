@@ -76,4 +76,9 @@ config BSP_USING_QSPI
     default n
     select RT_USING_QSPI
 
+config BSP_USING_PWM
+    bool "Enable pwm driver"
+    default n
+    select RT_USING_PWM
+
 endmenu

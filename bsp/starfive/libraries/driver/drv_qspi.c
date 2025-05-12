@@ -132,7 +132,7 @@ rt_err_t rt_qspi_bus_attach_device(const char *bus_name, const char *device_name
 
 	ret = rt_spi_bus_attach_device(&qspi_device->parent, device_name,
 					bus_name, qspi);
-	rt_kprintf("rt_qspi_bus_attach_device ret=%d\n", ret);
+	//rt_kprintf("rt_qspi_bus_attach_device ret=%d\n", ret);
 	return ret;
 }
 

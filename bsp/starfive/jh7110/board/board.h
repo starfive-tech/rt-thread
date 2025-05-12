@@ -55,6 +55,9 @@ void i2c_set_pinctrl(int id);
 void spi_set_pinctrl(int id);
 unsigned int spi_get_chipselect_number(int id);
 #endif
+#if defined(BSP_USING_PWM)
+void pwm_set_pinctrl(void);
+#endif
 
 unsigned long sys_cur_time_ms(void);
 void sys_udelay(int us);

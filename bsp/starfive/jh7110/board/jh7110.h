@@ -59,6 +59,7 @@
 #define CAN1_CTRL_CLK_APB	0x1d8
 #define CAN1_CTRL_CLK_TIMER	0x1dc
 #define CAN1_CTRL_CLK_CORE	0x1e0
+#define CLK_PWM_APB		0x1e4
 
 #define CLK_SPI0_APB		0x20c
 #define CLK_SPI1_APB		0x210
