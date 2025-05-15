@@ -366,6 +366,7 @@
 #define BSP_USING_SPI0
 #define BSP_USING_QSPI
 #define BSP_USING_PWM
+#define BSP_USING_TIMER
 
 /* pcie Drivers Configuration */
 
