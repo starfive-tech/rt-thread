@@ -24,6 +24,9 @@ if GetDepend('BSP_USING_QSPI'):
 if GetDepend('BSP_USING_PWM'):
 	src += ['drv_pwm.c']
 
+if GetDepend('BSP_USING_TIMER'):
+	src += ['drv_timer.c']
+
 group = DefineGroup('Drivers', src, depend = [''], CPPPATH = CPPPATH)
 
 objs = [group]

@@ -34,6 +34,9 @@
 #if defined(BSP_USING_PWM)
 #include "drv_pwm.h"
 #endif
+#if defined(BSP_USING_TIMER)
+#include "drv_timer.h"
+#endif
 
 unsigned long sys_crg_base;
 unsigned long sys_syscon_base;
@@ -445,6 +448,31 @@ void pwm_plat_init(struct stf_pwm *pwm)
 }
 #endif
 
+#if defined(BSP_USING_TIMER)
+
+void timer_plat_init(struct stf_timer *timer)
+{
+	timer->base = (void *)0x13050000;
+	timer->clk_rate = JH7110_PLL_OSC_RATE;
+	timer->irq = 69;
+	timer->name = "timer0";
+
+	/* setting clock */
+	sys_setbits(sys_crg_base + CLK_TIMER_APB, BIT(31));
+	sys_setbits(sys_crg_base + CLK_TIMER0_CTRL, BIT(31));
+	sys_setbits(sys_crg_base + CLK_TIMER1_CTRL, BIT(31));
+	sys_setbits(sys_crg_base + CLK_TIMER2_CTRL, BIT(31));
+	sys_setbits(sys_crg_base + CLK_TIMER3_CTRL, BIT(31));
+
+	/* setting reset */
+	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, TIMER_RST_APB_MASK, 0);
+	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, TIMER0_RST_APB_MASK, 0);
+	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, TIMER1_RST_APB_MASK, 0);
+	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, TIMER2_RST_APB_MASK, 0);
+	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, TIMER3_RST_APB_MASK, 0);
+}
+#endif
+
 void *get_ipi_handler()
 {
 #ifdef BSP_USING_RPMSG_LITE
@@ -660,5 +688,9 @@ void jh7110_driver_init(void)
 #if defined(BSP_USING_PWM)
 	hal_printf("rt_hw_pwm_init...\n");
 	rt_hw_pwm_init();
+#endif
+#if defined(BSP_USING_TIMER)
+	hal_printf("rt_hw_timer_init...\n");
+	rt_hw_timer_init();
 #endif
 }

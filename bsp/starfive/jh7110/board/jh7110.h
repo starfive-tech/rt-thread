@@ -60,6 +60,11 @@
 #define CAN1_CTRL_CLK_TIMER	0x1dc
 #define CAN1_CTRL_CLK_CORE	0x1e0
 #define CLK_PWM_APB		0x1e4
+#define CLK_TIMER_APB		0x1f0
+#define CLK_TIMER0_CTRL		0x1f4
+#define CLK_TIMER1_CTRL		0x1f8
+#define CLK_TIMER2_CTRL		0x1fc
+#define CLK_TIMER3_CTRL		0x200
 
 #define CLK_SPI0_APB		0x20c
 #define CLK_SPI1_APB		0x210
@@ -95,6 +100,11 @@
 #define GMAC_CLK_AXI_RST	(0x1 << 2)
 #define GMAC_CLK_AHB_RST	(0x1 << 3)
 #define SYS_CRG_RESET3		0x304
+#define TIMER_RST_APB_MASK	(0x1 << 21)
+#define TIMER0_RST_APB_MASK	(0x1 << 22)
+#define TIMER1_RST_APB_MASK	(0x1 << 23)
+#define TIMER2_RST_APB_MASK	(0x1 << 24)
+#define TIMER3_RST_APB_MASK	(0x1 << 25)
 
 #define SYS_SYSCON_BASE		0x13030000
 

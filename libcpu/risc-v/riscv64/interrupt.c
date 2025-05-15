@@ -46,6 +46,11 @@ void rt_hw_interrupt_umask(int vector)
     rt_hw_plic_irq_enable(vector);
 }
 
+void rt_hw_interrupt_mask(int vector)
+{
+    rt_hw_plic_irq_disable(vector);
+}
+
 /**
  * This function will install a interrupt service routine to a interrupt.
  * @param vector the interrupt number

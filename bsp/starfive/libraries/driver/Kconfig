@@ -81,4 +81,9 @@ config BSP_USING_PWM
     default n
     select RT_USING_PWM
 
+config BSP_USING_TIMER
+    bool "Enable timer driver"
+    default n
+    select RT_USING_HWTIMER
+
 endmenu
