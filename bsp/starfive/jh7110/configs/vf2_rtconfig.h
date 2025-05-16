@@ -118,6 +118,7 @@
 #define RT_USING_SPI
 #define RT_USING_QSPI
 #define RT_USING_PWM
+#define RT_USING_WDT
 /* #define RT_USING_SFUD */
 /* #define RT_SFUD_USING_SFDP */
 
@@ -367,6 +368,7 @@
 #define BSP_USING_QSPI
 #define BSP_USING_PWM
 #define BSP_USING_TIMER
+#define BSP_USING_WDT
 
 /* pcie Drivers Configuration */
 

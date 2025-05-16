@@ -86,4 +86,9 @@ config BSP_USING_TIMER
     default n
     select RT_USING_HWTIMER
 
+config BSP_USING_WDT
+    bool "Enable watchdog driver"
+    default n
+    select RT_USING_WDT
+
 endmenu

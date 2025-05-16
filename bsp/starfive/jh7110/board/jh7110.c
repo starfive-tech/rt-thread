@@ -37,6 +37,9 @@
 #if defined(BSP_USING_TIMER)
 #include "drv_timer.h"
 #endif
+#if defined(BSP_USING_WDT)
+#include "drv_wdt.h"
+#endif
 
 unsigned long sys_crg_base;
 unsigned long sys_syscon_base;
@@ -473,6 +476,23 @@ void timer_plat_init(struct stf_timer *timer)
 }
 #endif
 
+#if defined(BSP_USING_WDT)
+void watchdog_plat_init(struct stf_wdt *wdt)
+{
+	wdt->regs = (wdt_regs_t *)0x13070000;
+	wdt->clk = JH7110_PLL_OSC_RATE;
+	wdt->irq = 68;
+
+	/* setting clock */
+	sys_setbits(sys_crg_base + CLK_WDT_APB, BIT(31));
+	sys_setbits(sys_crg_base + CLK_WDT_CORE, BIT(31));
+
+	/* setting reset */
+	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, WDT_RST_APB_MASK, 0);
+	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, WDT_RST_CORE_MASK, 0);
+}
+#endif
+
 void *get_ipi_handler()
 {
 #ifdef BSP_USING_RPMSG_LITE
@@ -686,11 +706,13 @@ void jh7110_driver_init(void)
 	rt_hw_qspi_bus_init();
 #endif
 #if defined(BSP_USING_PWM)
-	hal_printf("rt_hw_pwm_init...\n");
 	rt_hw_pwm_init();
 #endif
 #if defined(BSP_USING_TIMER)
-	hal_printf("rt_hw_timer_init...\n");
 	rt_hw_timer_init();
+#endif
+#if defined(BSP_USING_WDT)
+	hal_printf("rt_hw_watchdog_init...\n");
+	rt_hw_wdg_init();
 #endif
 }
