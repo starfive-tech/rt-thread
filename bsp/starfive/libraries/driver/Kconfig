@@ -91,4 +91,9 @@ config BSP_USING_WDT
     default n
     select RT_USING_WDT
 
+config BSP_USING_RTC
+    bool "Enable rtc driver"
+    default n
+    select RT_USING_RTC
+
 endmenu

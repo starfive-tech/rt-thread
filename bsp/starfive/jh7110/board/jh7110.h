@@ -2,6 +2,7 @@
 #define __BSP_JH7110_PLATFORM_H_
 
 #define JH7110_PLL_OSC_RATE             24000000UL
+#define JH7110_RTC_OSC			32768
 
 #define STG_CRG_BASE		0x10230000
 
@@ -185,6 +186,12 @@
 #define GMAC0_CLK_TX_INV	0x18
 #define	GMAC0_CLK_RX		0x18
 #define GMAC0_CLK_RX_INV	0x1c
+#define CLK_RTC_APB		0x28
+#define CLK_RTC_CAL		0x34
+#define AON_CRG_RESET0		0x38
+#define RTC_RST_APB_MASK	(0x1 << 5)
+#define RTC_RST_CAL_MASK	(0x1 << 6)
+#define RTC_RST_OSC32K_MASK	(0x1 << 7)
 
 #define LINK_WAIT_MAX_RETRIES	10
 #define LINK_WAIT_USLEEP_MIN	90000
