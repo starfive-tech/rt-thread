@@ -43,6 +43,9 @@
 #if defined(BSP_USING_RTC)
 #include "drv_rtc.h"
 #endif
+#if defined(BSP_USING_SENSOR)
+#include "drv_tempsensor.h"
+#endif
 
 unsigned long sys_crg_base;
 unsigned long sys_syscon_base;
@@ -738,7 +741,9 @@ void jh7110_driver_init(void)
 	rt_hw_wdg_init();
 #endif
 #if defined(BSP_USING_RTC)
-	hal_printf("rt_hw_rtc_init...\n");
 	rt_hw_rtc_init();
+#endif
+#if defined(BSP_USING_SENSOR)
+	rt_hw_tempsensor_init();
 #endif
 }

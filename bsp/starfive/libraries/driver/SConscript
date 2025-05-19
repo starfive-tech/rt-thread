@@ -33,6 +33,9 @@ if GetDepend('BSP_USING_WDT'):
 if GetDepend('BSP_USING_RTC'):
 	src += ['drv_rtc.c']
 
+if GetDepend('BSP_USING_SENSOR'):
+	src += ['drv_tempsensor.c']
+
 group = DefineGroup('Drivers', src, depend = [''], CPPPATH = CPPPATH)
 
 objs = [group]

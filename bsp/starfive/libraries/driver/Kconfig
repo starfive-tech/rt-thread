@@ -96,4 +96,9 @@ config BSP_USING_RTC
     default n
     select RT_USING_RTC
 
+config BSP_USING_SENSOR
+    bool "Enable tempsensor driver"
+    default n
+    select RT_USING_SENSOR
+
 endmenu
