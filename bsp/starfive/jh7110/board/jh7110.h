@@ -63,6 +63,8 @@
 #define CLK_PWM_APB		0x1e4
 #define CLK_WDT_APB		0x1e8
 #define CLK_WDT_CORE		0x1ec
+#define CLK_TEMP_SENSOR_APB	0x204
+#define CLK_TEMP_SENSOR_CORE	0x208
 
 #define CLK_TIMER_APB		0x1f0
 #define CLK_TIMER0_CTRL		0x1f4
@@ -111,6 +113,8 @@
 #define TIMER1_RST_APB_MASK	(0x1 << 23)
 #define TIMER2_RST_APB_MASK	(0x1 << 24)
 #define TIMER3_RST_APB_MASK	(0x1 << 25)
+#define TEMPSENSOR_RST_APB_MASK		(0x1 << 27)
+#define TEMPSENSOR_RST_CORE_MASK	(0x1 << 28)
 
 #define SYS_SYSCON_BASE		0x13030000
 
