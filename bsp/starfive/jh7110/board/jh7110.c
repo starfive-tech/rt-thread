@@ -40,6 +40,9 @@
 #if defined(BSP_USING_WDT)
 #include "drv_wdt.h"
 #endif
+#if defined(BSP_USING_RTC)
+#include "drv_rtc.h"
+#endif
 
 unsigned long sys_crg_base;
 unsigned long sys_syscon_base;
@@ -493,6 +496,26 @@ void watchdog_plat_init(struct stf_wdt *wdt)
 }
 #endif
 
+#if defined(BSP_USING_RTC)
+void rtc_plat_init(struct stf_rtc *rtc)
+{
+	rtc->regs = (rtc_regs_t *)0x17040000;
+	rtc->clk = JH7110_RTC_OSC;
+	rtc->irq_ms_pulse = 10;
+	rtc->irq_sec_pulse = 11;
+	rtc->irq_rtc = 12;
+
+	/* setting clock */
+	sys_setbits(aon_crg_base + CLK_RTC_APB, BIT(31));
+	sys_setbits(aon_crg_base + CLK_RTC_CAL, BIT(31));
+
+	/* setting reset */
+	sys_clrsetbits(aon_crg_base + AON_CRG_RESET0, RTC_RST_OSC32K_MASK, 0);
+	sys_clrsetbits(aon_crg_base + AON_CRG_RESET0, RTC_RST_CAL_MASK, 0);
+	sys_clrsetbits(aon_crg_base + AON_CRG_RESET0, RTC_RST_APB_MASK, 0);
+}
+#endif
+
 void *get_ipi_handler()
 {
 #ifdef BSP_USING_RPMSG_LITE
@@ -712,7 +735,10 @@ void jh7110_driver_init(void)
 	rt_hw_timer_init();
 #endif
 #if defined(BSP_USING_WDT)
-	hal_printf("rt_hw_watchdog_init...\n");
 	rt_hw_wdg_init();
+#endif
+#if defined(BSP_USING_RTC)
+	hal_printf("rt_hw_rtc_init...\n");
+	rt_hw_rtc_init();
 #endif
 }

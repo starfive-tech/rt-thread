@@ -30,6 +30,9 @@ if GetDepend('BSP_USING_TIMER'):
 if GetDepend('BSP_USING_WDT'):
 	src += ['drv_wdt.c']
 
+if GetDepend('BSP_USING_RTC'):
+	src += ['drv_rtc.c']
+
 group = DefineGroup('Drivers', src, depend = [''], CPPPATH = CPPPATH)
 
 objs = [group]

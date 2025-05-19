@@ -369,6 +369,7 @@
 #define BSP_USING_PWM
 #define BSP_USING_TIMER
 #define BSP_USING_WDT
+#define BSP_USING_RTC
 
 /* pcie Drivers Configuration */
 
