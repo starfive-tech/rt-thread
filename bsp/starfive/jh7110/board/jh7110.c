@@ -46,6 +46,7 @@
 #if defined(BSP_USING_SENSOR)
 #include "drv_tempsensor.h"
 #endif
+#include "drv_trng.h"
 
 unsigned long sys_crg_base;
 unsigned long sys_syscon_base;
@@ -746,4 +747,5 @@ void jh7110_driver_init(void)
 #if defined(BSP_USING_SENSOR)
 	rt_hw_tempsensor_init();
 #endif
+	rt_hw_trng_init();
 }

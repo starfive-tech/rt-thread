@@ -12,7 +12,11 @@
 #define JH7110_STGCLK_PCIE1_AXI_MST0            0x2c
 #define JH7110_STGCLK_PCIE1_APB                 0x30
 #define JH7110_STGCLK_PCIE1_TL                  0x34
+#define JH7110_STGCLK_SEC_AHB			0x3c
+#define JH7110_STGCLK_SEC_MISC_AHB		0x40
 #define STG_PCIE_RESET_OFFSET   0x74
+#define STG_CRG_RESET0		0x74
+#define JH7110_STGRST_SEC_AHB		(0x1 << 3)
 
 #define STG_SYSCON_BASE		0x10240000
 #define STG_SYSCON_K_RP_NEP_SHIFT		0x8
