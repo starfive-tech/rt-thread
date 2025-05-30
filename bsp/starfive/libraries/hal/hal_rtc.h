@@ -37,7 +37,6 @@ typedef struct {
 #define HW_CAL_CFG_FRQ_SEL_SHIFT		1
 #define HW_CAL_CFG_FRQ_SEL_MASK			0x1F
 
-
 //for irq_en,irq_event,irq_status
 #define IRQ_CAL_START_IRQ			HAL_BIT(0)
 #define IRQ_CAL_FINISH_IRQ			HAL_BIT(1)
@@ -71,31 +70,6 @@ typedef struct {
 #define DATE_MONTH_MASK				0x1F
 #define DATE_YEAR_MASK				0xFF
 
-/*
-unsigned _bcd2bin(unsigned char val)
-{
-	return (val & 0x0f) + (val >> 4) * 10;
-}
-
-unsigned char _bin2bcd(unsigned val)
-{
-	return ((val / 10) << 4) + val % 10;
-}
-
-#define const_bcd2bin(x)	(((x) & 0x0f) + ((x) >> 4) * 10)
-#define const_bin2bcd(x)	((((x) / 10) << 4) + (x) % 10)
-
-#define bcd2bin(x)					\
-		(__builtin_constant_p((u8 )(x)) ?	\
-		const_bcd2bin(x) :			\
-		_bcd2bin(x))
-
-#define bin2bcd(x)					\
-		(__builtin_constant_p((u8 )(x)) ?	\
-		const_bin2bcd(x) :			\
-		_bin2bcd(x))
-*/
-
 typedef struct rtc_time {
     /*
      * the number of seconds after the minute, normally in the range
@@ -120,7 +94,6 @@ typedef struct rtc_time {
     int tm_isdst; //the flag of daylight saving time, 1 indicate dst.
 } rtc_time_t;
 
-//void hal_rtc_init(rtc_regs_t *regs, rtc_time_t *tm);
 void hal_rtc_init(rtc_regs_t *regs);
 void hal_rtc_get_datetime(rtc_regs_t *regs, rtc_time_t *tm);
 int hal_rtc_set_datetime(rtc_regs_t *regs, rtc_time_t *tm);

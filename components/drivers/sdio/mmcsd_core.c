@@ -451,6 +451,7 @@ void mmcsd_set_data_timeout(struct rt_mmcsd_data       *data,
 {
     rt_uint32_t mult;
 
+    //LOG_W(">>>>>>>card_type: %d", card->card_type);
     if (card->card_type == CARD_TYPE_SDIO)
     {
         data->timeout_ns = 1000000000;  /* SDIO card 1s */
@@ -636,11 +637,11 @@ void mmcsd_detect(void *param)
             {
                 mmcsd_host_lock(host);
                 mmcsd_power_up(host);
-                mmcsd_go_idle(host);
+                mmcsd_go_idle(host);	//CMD0
 
-                mmcsd_send_if_cond(host, host->valid_ocr);
+                mmcsd_send_if_cond(host, host->valid_ocr);//CMD8
 
-                err = sdio_io_send_op_cond(host, 0, &ocr);
+                err = sdio_io_send_op_cond(host, 0, &ocr);//CMD5
                 if (!err)
                 {
                     if (init_sdio(host, ocr))
@@ -652,7 +653,8 @@ void mmcsd_detect(void *param)
                 /*
                  * detect SD card
                  */
-                err = mmcsd_send_app_op_cond(host, 0, &ocr);
+                err = mmcsd_send_app_op_cond(host, 0, &ocr); //ocr is read from CMD41 resp
+		//LOG_W(">>>>>>>>>mmcsd_send_app_op_cond err=%d, ocr=0x%x\n", err, ocr);
                 if (!err)
                 {
                     if (init_sd(host, ocr))

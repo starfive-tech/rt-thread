@@ -10,7 +10,7 @@
 #define JH7110_I2C6_BASE		0x12060000
 
 
-#define SYS_IOMUX_BASE			0x13040000
+//#define SYS_IOMUX_BASE			0x13040000
 #define OUTEN_BASE			0x0
 #define OUTPUT_BASE			0x40
 #define INPUT_BASE			0x80
