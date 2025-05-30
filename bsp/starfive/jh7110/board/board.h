@@ -58,6 +58,12 @@ unsigned int spi_get_chipselect_number(int id);
 #if defined(BSP_USING_PWM)
 void pwm_set_pinctrl(void);
 #endif
+#if defined(BSP_USING_SDIO0)
+void sdio0_set_pinctrl(void);
+#endif
+#if defined(BSP_USING_SDIO1)
+void sdio1_set_pinctrl(void);
+#endif
 
 unsigned long sys_cur_time_ms(void);
 void sys_udelay(int us);
