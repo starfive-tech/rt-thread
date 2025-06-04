@@ -13,10 +13,6 @@
 
 #include "hal_gpio.h"
 
-#if defined(BSP_USING_CAN)
-#include "hal_can.h"
-#endif
-
 struct uart_pin {
 	char id;
 	char tx_pins;
@@ -220,58 +216,7 @@ int get_pcie_reset_gpio(int i)
 }
 #endif
 
-
-#ifdef BSP_USING_CAN
-struct can_pin {
-	char tx_pins;
-	char rx_pins;
-	char stb_pins;
-	char tx_select;
-	char stb_select;
-	char rx_select;
-};
-
-static struct can_pin can_pins_array[] = {
-	{
-		.tx_pins = 25,
-		.rx_pins = 26,
-		.stb_pins = 28,
-		.tx_select = 0x6,
-		.stb_select = 0x3,
-		.rx_select = 1,
-	},
-	{
-		.tx_pins = 25,
-		.rx_pins = 26,
-		.stb_pins = 28,
-		.tx_select = 0x32,
-		.stb_select = 0x2f,
-		.rx_select = 0x26,
-	}
-};
-
-static void can_set_pinctrl(int id)
-{
-	hal_set_gpiomux(can_pins_array[id].tx_pins, GPI_NONE,
-			can_pins_array[id].tx_select, GPOEN_ENABLE);
-
-	hal_set_gpiomux(can_pins_array[id].stb_pins, GPI_NONE,
-			can_pins_array[id].stb_select, GPOEN_ENABLE);
-
-	hal_set_gpiomux(can_pins_array[id].rx_pins,
-			can_pins_array[id].rx_select,
-			GPOUT_LOW, GPOEN_DISABLE);
-}
-
-void can_set_board_config(struct hal_canfd *can_handle)
-{
-	can_set_pinctrl(can_handle->index);
-	can_handle->cfg.is_canfd = 0;
-}
-#endif
-
 #ifdef BSP_USING_I2C
-
 /* i2c0 config */
 #define GPI_SYS_I2C0_CLK	9
 #define GPI_SYS_I2C0_DATA	10
