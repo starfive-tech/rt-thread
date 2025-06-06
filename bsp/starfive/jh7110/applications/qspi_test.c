@@ -108,7 +108,12 @@ int qspi_flash_write(struct rt_qspi_device *spi_dev, uint32_t offset,
 	cmd[3] = (write_addr & 0x000000FF) >> 0;
 
 	ret = rt_qspi_send(spi_dev, &write_enable_cmd, 1);
+	rt_thread_mdelay(5);
 	//printf("send WRITE_ENABLE command, ret = %d\n", ret);
+	if (ret < 0) {
+		printf("failed to send write_enable command!\n");
+		break;
+	}
 
 	ret = flash_cmd_status_poll_enable(spi_dev, timeout);
 	if (ret < 0) {
@@ -126,6 +131,7 @@ int qspi_flash_write(struct rt_qspi_device *spi_dev, uint32_t offset,
             printf("SF: write failed, ret = %d\n", ret);
             break;
         }
+	rt_thread_mdelay(5);
 
         ret = flash_cmd_is_completed(spi_dev, SPI_FLASH_PROG_TIMEOUT);
 	if (ret < 0) {
@@ -134,7 +140,12 @@ int qspi_flash_write(struct rt_qspi_device *spi_dev, uint32_t offset,
         }
 
 	ret = rt_qspi_send(spi_dev, &write_disable_cmd, 1);
+	rt_thread_mdelay(5);
 	//printf("send WRITE_DISABLE command, ret = %d\n", ret);
+	if (ret < 0) {
+		printf("failed to send write_disable command!\n");
+		break;
+	}
 
         offset += chunk_len;
     }
@@ -287,6 +298,8 @@ static void qspi_sample(int argc, char *argv[])
 		printf("Failed to program spi flash!\n");
 		return;
 	}
+
+	rt_thread_mdelay(100);
 
 	printf("\n============> read 4096 byte of data from address 0x%x\n", flash_addr);
 	memset(rx_buf, 0x0, sizeof(rx_buf));
