@@ -11,6 +11,8 @@
 #include <rthw.h>
 #include <rtdevice.h>
 #include <riscv_io.h>
+#include <stdlib.h>
+
 #include "board.h"
 #include "jh7110.h"
 #include "drv_trng.h"

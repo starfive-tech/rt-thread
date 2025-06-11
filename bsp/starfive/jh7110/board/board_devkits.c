@@ -2,10 +2,15 @@
 #include <rthw.h>
 #include <rtthread.h>
 #include <rtdevice.h>
-#include <hal_can.h>
-#include "jh7110.h"
-#include "gpio.h"
 #include <riscv_io.h>
+#include <hal_can.h>
+
+#include "jh7110.h"
+#include "hal_gpio.h"
+#include "drv_uart.h"
+#if defined(BSP_USING_GMAC)
+#include "hal_gmac.h"
+#endif
 
 #ifdef BSP_USING_CAN
 struct can_pin {
@@ -50,6 +55,49 @@ static struct can_pin can_pins_array[] = {
     }
 };
 
+#if defined(BSP_USING_GMAC)
+static struct phy_dts_config phy_dts[] = {
+	{
+		.rgmii_sw_dr_2 = 0x0,
+		.rgmii_sw_dr = 0x3,
+		.rgmii_sw_dr_rxc = 0x6,
+		.tx_delay_sel_fe = 5,
+#ifdef BSP_USING_DEVKITS
+		.tx_delay_sel = 0xb,
+#else
+		.tx_delay_sel = 0xa,
+#endif
+		.rxc_dly_en = 0,
+		.rx_delay_sel = 0xa,
+		.tx_inverted_10 = 0x1,
+		.tx_inverted_100 = 0x1,
+		.tx_inverted_1000 = 0x1,
+		.disable_llp = 0,
+	},
+	{
+		.rgmii_sw_dr_2 = 0x0,
+		.rgmii_sw_dr = 0x3,
+#ifdef BSP_USING_DEVKITS
+		.rgmii_sw_dr_rxc = 0x7,
+#else
+		.rgmii_sw_dr_rxc = 0x6,
+#endif
+		.tx_delay_sel_fe = 5,
+		.tx_delay_sel = 0x0,
+		.rxc_dly_en = 0,
+		.rx_delay_sel = 0x2,
+		.tx_inverted_10 = 0x1,
+		.tx_inverted_100 = 0x1,
+		.tx_inverted_1000 = 0,
+		.disable_llp = 0,
+	}
+};
+
+void gmac_set_board_config(gmac_handle_t *gmac)
+{
+    memcpy(&gmac->phy_config, &phy_dts[gmac->id], sizeof(struct phy_dts_config));
+}
+#endif
 static struct uart_pin uart_pins_array[] = {
     {
 	.id = 1,
@@ -73,15 +121,91 @@ static struct uart_pin uart_pins_array[] = {
 #endif
 };
 
+static struct uart_8250_data uart_config[] = {
+	{ /* uart1 is used for testing */
+		.hw_base = 0x10010000,
+		.remap_base = (void *)0x10010000,
+		.irqno = 33,
+		.uart8250_in_freq = 24000000,
+		.uart8250_baudrate = 115200,
+		.uart8250_reg_width = 4,
+		.uart8250_reg_shift = 2,
+		.index = 1,
+		.is_console = 0,
+		.pinctrl = 1,
+	},
+	{/* uart2 */
+		.hw_base = 0x10020000,
+		.remap_base = (void *)0x10020000,
+		.irqno = 34,
+		.uart8250_in_freq = 24000000,
+		.uart8250_baudrate = 115200,
+		.uart8250_reg_width = 4,
+		.uart8250_reg_shift = 2,
+		.index = 2,
+		.is_console = 1,	//use as console
+		.pinctrl = 0,
+	},
+	{/* uart3 */
+		.hw_base = 0x12000000,
+		.remap_base = (void *)0x12000000,
+		.irqno = 45,
+		.uart8250_in_freq = 59400000,
+		.uart8250_baudrate = 115200,
+		.uart8250_reg_width = 4,
+		.uart8250_reg_shift = 2,
+		.index = 3,
+		.is_console = 0,
+		.pinctrl = 1,
+	},
+	{/* uart4 */
+		.hw_base = 0x12010000,
+		.remap_base = (void *)0x12010000,
+		.irqno = 46,
+		.uart8250_in_freq = 59400000,
+		.uart8250_baudrate = 115200,
+		.uart8250_reg_width = 4,
+		.uart8250_reg_shift = 2,
+		.index = 4,
+		.is_console = 0,
+		.pinctrl = 1,
+	},
+	{/* uart5 */
+		.hw_base = 0x12020000,
+		.remap_base = (void *)0x12020000,
+		.irqno = 47,
+		.uart8250_in_freq = 59400000,
+		.uart8250_baudrate = 115200,
+		.uart8250_reg_width = 4,
+		.uart8250_reg_shift = 2,
+		.index = 5,
+		.is_console = 0,
+		.pinctrl = 1,
+	},
+};
+
+/*
+ * UART Initiation
+ */
+int get_uart_config_num()
+{
+	return sizeof(uart_config)/sizeof(uart_config[0]);
+}
+
+struct uart_8250_data *get_uart_config(int i)
+{
+	return &uart_config[i];
+}
+
 static void can_set_pinctrl(int id)
 {
-    jh7110_set_gpiomux(can_pins_array[id].tx_pins, GPI_NONE,
+    hal_set_gpiomux(can_pins_array[id].tx_pins, GPI_NONE,
 	can_pins_array[id].tx_select, GPOEN_ENABLE);
 
-    jh7110_set_gpiomux(can_pins_array[id].stb_pins, GPI_NONE,
+    hal_set_gpiomux(can_pins_array[id].stb_pins, GPI_NONE,
 	can_pins_array[id].stb_select, GPOEN_ENABLE);
 
-    jh7110_set_gpiomux(can_pins_array[id].rx_pins,
+    hal_set_gpiomux(can_pins_array[id].rx_pins,
 	can_pins_array[id].rx_select,
 	GPOUT_LOW, GPOEN_DISABLE);
 }
@@ -92,17 +216,17 @@ void uart_set_pinctrl(int id)
 
     for (i = 0; i < sizeof(uart_pins_array)/sizeof(uart_pins_array[0]); i++) {
 	if (i == uart_pins_array[i].id) {
-	    jh7110_set_gpiomux(uart_pins_array[id].tx_pins, GPI_NONE,
+	    hal_set_gpiomux(uart_pins_array[id].tx_pins, GPI_NONE,
 		uart_pins_array[id].tx_select, GPOEN_ENABLE);
 
-	    jh7110_set_gpiomux(uart_pins_array[id].rx_pins,
+	    hal_set_gpiomux(uart_pins_array[id].rx_pins,
 			uart_pins_array[id].rx_select,
 			GPOUT_LOW, GPOEN_DISABLE);
 
-	    jh7110_set_gpiomux(uart_pins_array[id].rts_pin, GPI_NONE,
+	    hal_set_gpiomux(uart_pins_array[id].rts_pin, GPI_NONE,
 			uart_pins_array[id].rts_select, GPOEN_ENABLE);
 
-	    jh7110_set_gpiomux(uart_pins_array[id].cts_pin,
+	    hal_set_gpiomux(uart_pins_array[id].cts_pin,
 			uart_pins_array[id].cts_select,
 			GPOUT_LOW, GPOEN_DISABLE);
 	}
@@ -114,4 +238,32 @@ void can_set_board_config(struct hal_canfd *ipms)
     can_set_pinctrl(ipms->index);
     ipms->cfg.is_canfd = 0;
 }
+
+void *get_rpmsg_sharemem_base()
+{
+	return (void *)0x6e400000;
+}
+
+unsigned long get_heap_base(void)
+{
+	return 0x6f000000;
+}
+
+unsigned long get_heap_size(void)
+{
+	return 16 * 1024 * 1024;
+}
+
+#ifdef BSP_USING_RPMSG_LITE
+void *get_rpmsg_mbox_base()
+{
+	return (void *)0x6e402000;
+}
+
+void *get_rpmsg_base(void)
+{
+	return (void *)0x6e404000;
+}
+#endif
+
 #endif

@@ -402,6 +402,9 @@ void can_plat_init(struct starfive_can *can)
 		can->can_handle.base  = (void *)0x130d0000;
 #endif
 		can->can_handle.irq = 112;
+		can->can_handle.baudrate = CAN500kBaud;
+		can->can_handle.priv = NULL;
+
 		#define SYS_CRG_RESET3 	0x304
 		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, GENMASK(17, 15), 0);
 		sys_setbits(sys_crg_base + CAN0_CTRL_CLK_APB, BIT(31));
@@ -416,6 +419,9 @@ void can_plat_init(struct starfive_can *can)
 		can->can_handle.base = (void *)0x130e0000;
 #endif
 		can->can_handle.irq = 113;
+		can->can_handle.baudrate = CAN500kBaud;
+		can->can_handle.priv = NULL;
+
 		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET3, GENMASK(20, 18), 0);
 		sys_setbits(sys_crg_base + CAN1_CTRL_CLK_APB, BIT(31));
 		sys_setbits(sys_crg_base + CAN1_CTRL_CLK_TIMER, BIT(31));

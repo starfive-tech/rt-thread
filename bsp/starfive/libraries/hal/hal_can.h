@@ -46,5 +46,6 @@ struct hal_canfd {
 int hal_can_init(struct hal_canfd *can_handle, int ctrlmode);
 int hal_can_send(struct hal_canfd *can_handle, const void *buf, int is_canfd);
 int hal_can_recv(struct hal_canfd *can_handle, void *buf);
+unsigned int canfd_interrupt(void *ipms_priv);
 
 #endif /* __HAL_CAN_H__ */
