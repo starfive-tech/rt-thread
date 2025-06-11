@@ -1,8 +1,29 @@
 from building import *
 
 cwd     = GetCurrentDir()
-src = Glob('*.c') + Glob('*.cpp')
+src     = ['main.c', 'uart_test.c']
 CPPPATH = [cwd]
+
+if GetDepend('BSP_USING_CAN'):
+	src += ['can_test.c']
+
+if GetDepend('BSP_USING_I2C'):
+	src += ['i2c_test.c']
+
+if GetDepend('BSP_USING_PWM'):
+	src += ['pwm_test.c']
+
+if GetDepend('BSP_USING_TIMER'):
+	src += ['timer_test.c']
+
+if GetDepend('BSP_USING_SPI'):
+	src += ['spi_test.c']
+
+if GetDepend('BSP_USING_QSPI'):
+	src += ['qspi_test.c']
+
+if GetDepend('BSP_USING_SDIO'):
+	src += ['ramfs_mount.c']
 
 group = DefineGroup('Applications', src, depend = [''], CPPPATH = CPPPATH)
 

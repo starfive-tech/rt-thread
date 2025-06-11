@@ -8,8 +8,9 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-
+#include <riscv_io.h>
 #include "hal_io.h"
+#include "hal_errno.h"
 #include "hal_can.h"
 #include "ipms_canfd.h"
 
@@ -157,7 +158,11 @@ static unsigned int canfd_read_reg_le(const struct ipms_canfd_priv *priv,
 
 #define ALIGN_DOWN(addr, align) ((addr) + (align) & ~(align))
 
-static inline unsigned char can_ioread8(const void  *addr)
+#define __ALIGN_MASK(x,mask)    (((x) + (mask))&~(mask))
+#define ALIGN(x,a)		__ALIGN_MASK((x),(typeof(x))(a)-1)
+#define ALIGN_DOWN(x, a)	ALIGN((x) - ((a) - 1), (a))
+
+static inline unsigned char can_ioread8(const void *addr)
 {
 	void  *addr_down;
 	union val {
@@ -166,9 +171,10 @@ static inline unsigned char can_ioread8(const void  *addr)
 	} val;
 	unsigned char offset = 0;
 
-	addr_down = (void  *)ALIGN_DOWN((unsigned long)addr, 4);
+	addr_down = (void *)ALIGN_DOWN((unsigned long)addr, 4);
 	offset = addr - addr_down;
 	val.val_32 = sys_readl(addr_down);
+
 	return val.val_8[offset];
 }
 
@@ -192,36 +198,20 @@ static void canfd_reigister_set_bit(const struct ipms_canfd_priv *priv,
 				    enum canfd_device_reg reg,
 				    enum canfd_reg_bitchange set_mask)
 {
-	void  *addr_down;
-	union val {
-		unsigned char val_8[4];
-		unsigned int val_32;
-	} val;
-	unsigned char offset = 0;
+	uint8_t temp;
 
-	addr_down = (void *)ALIGN_DOWN((unsigned long)(priv->reg_base + reg), 4);
-	offset = (priv->reg_base + reg) - addr_down;
-	val.val_32 = sys_readl(addr_down);
-	val.val_8[offset] |= set_mask;
-	sys_writel(val.val_32, addr_down);
+	temp = can_ioread8(priv->reg_base + reg);
+	can_iowrite8(temp | set_mask, priv->reg_base + reg);
 }
 
 static void canfd_reigister_off_bit(const struct ipms_canfd_priv *priv,
 					enum canfd_device_reg reg,
 					enum canfd_reg_bitchange set_mask)
 {
-	void  *addr_down;
-	union val {
-		unsigned char val_8[4];
-		unsigned int val_32;
-	} val;
-	unsigned char offset = 0;
+	uint8_t temp;
 
-	addr_down = (void *)ALIGN_DOWN((unsigned long)(priv->reg_base + reg), 4);
-	offset = (priv->reg_base + reg) - addr_down;
-	val.val_32 = sys_readl(addr_down);
-	val.val_8[offset] &= set_mask;
-	sys_writel(val.val_32, addr_down);
+	temp = can_ioread8(priv->reg_base + reg);
+	can_iowrite8(temp & set_mask, priv->reg_base + reg);
 }
 
 static int canfd_device_driver_bittime_configuration(struct ipms_canfd_priv *priv)
@@ -272,10 +262,12 @@ static int canfd_device_driver_bittime_configuration(struct ipms_canfd_priv *pri
 
 	canfd_reigister_off_bit(priv, CANFD_CFG_STAT_OFFSET, CAN_FD_OFF_RST_MASK);
 
+/*
 	printf("CAN%d Slow bit rate: %08x\n", priv->can_cfg->index,
 		priv->read_reg(priv, CANFD_S_SEG_1_OFFSET));
 	printf("CAN%d Fast bit rate: %08x\n", priv->can_cfg->index,
 		priv->read_reg(priv, CANFD_F_SEG_1_OFFSET));
+*/
 
 	return 0;
 }
@@ -283,7 +275,8 @@ static int canfd_device_driver_bittime_configuration(struct ipms_canfd_priv *pri
 static void canfd_tx_interrupt(struct ipms_canfd_priv *priv, unsigned char isr)
 {
 	/* wait till transmission of the PTB or STB finished */
-	while (isr & (CAN_FD_SET_TPIF_MASK | CAN_FD_SET_TSIF_MASK)) {
+	//while (isr & (CAN_FD_SET_TPIF_MASK | CAN_FD_SET_TSIF_MASK)) {
+	if (isr & (CAN_FD_SET_TPIF_MASK | CAN_FD_SET_TSIF_MASK)) {
 		if (isr & CAN_FD_SET_TPIF_MASK)
 			canfd_reigister_set_bit(priv, CANFD_RTIF_OFFSET, CAN_FD_SET_TPIF_MASK);
 
@@ -292,7 +285,6 @@ static void canfd_tx_interrupt(struct ipms_canfd_priv *priv, unsigned char isr)
 
 		isr = can_ioread8(priv->reg_base + CANFD_RTIF_OFFSET);
 	}
-	//netif_wake_queue(ndev);
 }
 
 static int can_rx(struct ipms_canfd_priv *priv, void *data)
@@ -674,7 +666,7 @@ static void canfd_error_interrupt(struct ipms_canfd_priv *priv, unsigned char is
 	}
 }
 
-static unsigned int canfd_interrupt(void *ipms_priv)
+unsigned int canfd_interrupt(void *ipms_priv)
 {
 	unsigned char isr, eir;
 	unsigned char isr_handled = 0, eir_handled = 0;
@@ -692,18 +684,21 @@ static unsigned int canfd_interrupt(void *ipms_priv)
 		canfd_tx_interrupt(priv, isr);
 		isr_handled |= (CAN_FD_SET_TPIF_MASK | CAN_FD_SET_TSIF_MASK);
 		ret |= CAN_TX_DONE;
+
+		canfd_reigister_set_bit(priv, CANFD_RTIF_OFFSET, CAN_FD_SET_TPIF_MASK);
+		canfd_reigister_set_bit(priv, CANFD_RTIF_OFFSET, CAN_FD_SET_TSIF_MASK);
 	}
 	if (isr & (CAN_FD_SET_RAFIF_MASK | CAN_FD_SET_RFIF_MASK)) {
 		canfd_rxfull_interrupt(priv, isr);
 		isr_handled |= (CAN_FD_SET_RAFIF_MASK | CAN_FD_SET_RFIF_MASK);
 		ret |= CAN_RX_OVERFLOW;
 	}
+
 	/* Check Rx interrupt and Processing the receive interrupt routine */
 	if (isr & CAN_FD_SET_RIF_MASK) {
 		canfd_reigister_off_bit(priv, CANFD_RTIE_OFFSET, CAN_FD_OFF_RIE_MASK);
 		canfd_reigister_set_bit(priv, CANFD_RTIF_OFFSET, CAN_FD_SET_RIF_MASK);
-		//rx irq
-		//napi_schedule(&priv->napi);
+
 		isr_handled |= CAN_FD_SET_RIF_MASK;
 		ret |= CAN_RX_IND;
 	}
@@ -721,8 +716,8 @@ static unsigned int canfd_interrupt(void *ipms_priv)
 		ret |= CAN_ERROR;
 	}
 
-	if ((isr_handled == 0) && (eir_handled == 0))
-		printf("Unhandled interrupt!\n");
+	//if ((isr_handled == 0) && (eir_handled == 0))
+	//	printf("Unhandled interrupt!\n");
 
 	return ret;
 }
@@ -740,15 +735,20 @@ static int canfd_chip_start(struct ipms_canfd_priv *priv)
 		return err;
 	}
 
+	//printf(">>>>>>>>canfd_chip_start enter\n");
+
 	/* Set Almost Full Warning Limit */
 	canfd_reigister_set_bit(priv, CANFD_LIMIT_OFFSET, CAN_FD_SET_AFWL_MASK);
+	//printf(">>>>>>>>1.canfd_chip_start\n");
 
 	/* Programmable Error Warning Limit = (EWL+1)*8. Set EWL=11->Error Warning=96 */
 	canfd_reigister_set_bit(priv, CANFD_LIMIT_OFFSET, CAN_FD_SET_EWL_MASK);
+	//printf(">>>>>>>>2.canfd_chip_start\n");
 
 	/* Interrupts enable */
 	/* todo set by control */
 	can_iowrite8(CAN_FD_INTR_ALL_MASK, priv->reg_base + CANFD_RTIE_OFFSET);
+	//printf(">>>>>>>>3.canfd_chip_start\n");
 
 	/* Error Interrupts enable(Error Passive and Bus Error) */
 	canfd_reigister_set_bit(priv, CANFD_ERRINT_OFFSET, CAN_FD_SET_EPIE_MASK);
@@ -766,6 +766,7 @@ static int canfd_chip_start(struct ipms_canfd_priv *priv)
 	can_iowrite8(ret, priv->reg_base + CANFD_CFG_STAT_OFFSET);
 
 	priv->can_priv.state = CAN_STATE_ERROR_ACTIVE;
+	//printf(">>>>>>>>4.canfd_chip_start\n");
 
 	return 0;
 }
@@ -810,8 +811,11 @@ int hal_can_init(struct hal_canfd *can_handle, int ctrl_mode)
 	//ret = request_irq(ndev->irq, canfd_interrupt, IRQF_SHARED, ndev->name, ndev);
 
 	ret = canfd_chip_start(priv);
-	if (ret)
+	//printf(">>>>>>>>canfd_chip_start, ret=%d\n", ret);
+	if (ret) {
 		free(priv);
+		return ret;
+	}
 
 	return 0;
 }

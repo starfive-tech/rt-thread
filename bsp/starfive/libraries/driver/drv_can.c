@@ -14,7 +14,7 @@
 /* Default config for serial_configure structure */
 #define IPMS_CANFD_CONFIG_DEFAULT                  \
 {                                              \
-    CAN1MBaud,           /* 1M bits/s       */ \
+    CAN500kBaud,           /* 500k bits/s       */ \
     RT_CANMSG_BOX_SZ,    /* message box max size */ \
     RT_CANSND_BOX_NUM,   /* message box number   */ \
     RT_CAN_MODE_NORMAL,  /* Normal mode     */ \
@@ -74,16 +74,21 @@ static void canfd_isr(int vector, void *param)
 {
 	/* Get base address of can_handle register */
 	struct starfive_can *can = (struct starfive_can *)param;
+	struct hal_canfd  *can_handle = &can->can_handle;
 	rt_uint32_t status;
 
+	rt_interrupt_enter();
+
+	status = canfd_interrupt(can_handle->priv);
+	//rt_kprintf("canfd_isr: 0x%x\n", status);
 	if (status & CAN_TX_DONE) {
-		if (can->can_handle.int_flag & RT_DEVICE_FLAG_INT_TX)
-			rt_hw_can_isr(&can->can_dev, RT_CAN_EVENT_TX_DONE);
+		//rt_kprintf("canfd_isr: tx done\n");
+		rt_hw_can_isr(&can->can_dev, RT_CAN_EVENT_TX_DONE);
 	}
 
 	if (status & CAN_RX_IND) {
-		if (can->can_handle.int_flag & RT_DEVICE_FLAG_INT_RX)
-			rt_hw_can_isr(&can->can_dev, RT_CAN_EVENT_RX_IND);
+		//rt_kprintf("canfd_isr: rx done\n");
+		rt_hw_can_isr(&can->can_dev, RT_CAN_EVENT_RX_IND);
 	}
 
 	if (status & CAN_RX_OVERFLOW)
@@ -91,6 +96,8 @@ static void canfd_isr(int vector, void *param)
 
 	if (status & CAN_ERROR)
 		rt_hw_can_isr(&can->can_dev, RT_CAN_EVENT_TX_FAIL);
+
+	rt_interrupt_leave();
 }
 
 static void ipms_canfd_ie(struct starfive_can *can)
@@ -195,7 +202,6 @@ static rt_ssize_t canfd_sendmsg(struct rt_can_device *dev, const void *buf, rt_u
 	RT_ASSERT(buf);
 	can = (struct starfive_can *)dev->parent.user_data;
 
-	//walker
 	ret = hal_can_send(&can->can_handle, buf, 0);
 	if (ret <  0)
 		return (rt_ssize_t)-RT_ERROR;
