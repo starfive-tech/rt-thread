@@ -254,6 +254,10 @@ if RT_USING_LWIP
         select RT_LWIP_ICMP
         select RT_LWIP_RAW
 
+    config RT_LWIP_USING_TFTP
+	bool "Enable tftp app"
+	default n
+
     config LWIP_USING_DHCPD
         bool "Enable DHCP server"
         default n

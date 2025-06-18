@@ -14,6 +14,12 @@
 #define ALWAYS_INLINE inline __attribute__((always_inline))
 #endif
 
+#define CONFIG_STARFIVE_JH7110_L2CC_FLUSH_START	0x40000000
+#define CONFIG_STARFIVE_JH7110_L2CC_FLUSH_SIZE	0x400000000
+#define L2_CACHE_BASE_ADDR		0x2010000
+#define L2_CACHE_FLUSH64		0x200
+#define CONFIG_SYS_CACHELINE_SIZE	64
+
 /**
  * @brief These APIs may not be supported by a specified architecture
  * But we have to include to all the cases to be 'general purpose'
@@ -57,5 +63,6 @@ static inline void rt_hw_cpu_sync(void) {}
  * @param size
  */
 void rt_hw_sync_cache_local(void *addr, int size);
-
+void flush_dcache_range(unsigned long start, unsigned long end);
+void invalidate_dcache_range(unsigned long start, unsigned long end);
 #endif /* __CACHE_H__ */

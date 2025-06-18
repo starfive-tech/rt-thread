@@ -9,18 +9,12 @@
 #ifndef __HAL_GMAC_DWC_ETH_QOS_H_
 #define __HAL_GMAC_DWC_ETH_QOS_H_
 
-#ifdef __cplusplus
-extern "C" {
-#endif /* __cplusplus */
-
 /*******start add for compiler********/
 #ifndef ARCH_DMA_MINALIGN
 #define ARCH_DMA_MINALIGN   64
 #endif
 
-
 /* Core registers */
-
 #define EQOS_MAC_REGS_BASE 0x000
 typedef struct gmac_mac_regs {
     uint32_t configuration;             /* 0x000 */
@@ -277,6 +271,7 @@ typedef struct gmac_dma_regs {
 #define EQOS_DMA_CH0_RX_CONTROL_SR          BIT(0)
 
 /* These registers are Tegra186-specific */
+#if 0
 #define EQOS_TEGRA186_REGS_BASE 0x8800
 typedef struct gmac_tegra186_regs {
     uint32_t sdmemcomppadctrl;          /* 0x8800 */
@@ -284,6 +279,7 @@ typedef struct gmac_tegra186_regs {
     uint32_t unused_8808;               /* 0x8808 */
     uint32_t auto_cal_status;           /* 0x880c */
 }gmac_tegra186_regs_t;
+#endif
 
 #define EQOS_SDMEMCOMPPADCTRL_PAD_E_INPUT_OR_E_PWRD BIT(31)
 
@@ -298,11 +294,13 @@ typedef struct gmac_tegra186_regs {
 #define EQOS_DESCRIPTOR_SIZE    (EQOS_DESCRIPTOR_WORDS * 4)
 /* We assume ARCH_DMA_MINALIGN >= 16; 16 is the EQOS HW minimum */
 #define EQOS_DESCRIPTOR_ALIGN   ARCH_DMA_MINALIGN
-#define EQOS_DESCRIPTORS_TX 256
-#define EQOS_DESCRIPTORS_RX HAL_EQOS_DESC_NUM
+//#define EQOS_DESCRIPTORS_TX 256
+//#define EQOS_DESCRIPTORS_RX HAL_EQOS_DESC_NUM
+#define EQOS_DESCRIPTORS_TX 4
+#define EQOS_DESCRIPTORS_RX 4
 #define EQOS_DESCRIPTORS_NUM    (EQOS_DESCRIPTORS_TX + EQOS_DESCRIPTORS_RX)
-#define EQOS_DESCRIPTORS_SIZE    ALIGN(EQOS_DESCRIPTORS_NUM * \
-                      EQOS_DESCRIPTOR_SIZE, ARCH_DMA_MINALIGN)
+#define EQOS_DESCRIPTORS_SIZE    ALIGN(EQOS_DESCRIPTORS_NUM * EQOS_DESCRIPTOR_SIZE, \
+					ARCH_DMA_MINALIGN)
 #define EQOS_BUFFER_ALIGN    ARCH_DMA_MINALIGN
 #define EQOS_MAX_PACKET_SIZE    ALIGN(1568, ARCH_DMA_MINALIGN)
 #define EQOS_RX_BUFFER_SIZE (EQOS_MAX_PACKET_SIZE)
@@ -357,15 +355,12 @@ typedef struct gmac_eth_dev {
     gmac_mac_regs_t *mac_regs;
     gmac_mtl_regs_t *mtl_regs;
     gmac_dma_regs_t *dma_regs;
-    gmac_tegra186_regs_t *tegra186_regs;
-    //struct rt_device *phydev;
 
     void *descs_noalign;
     void *descs;
     eqos_desc_t *tx_descs;
     eqos_desc_t *rx_descs;
     int tx_desc_idx;
-    //int rx_desc_idx;
     char rxbusy;
     char rxnext;
     unsigned short busyrxdesc;
@@ -400,11 +395,4 @@ typedef struct gmac_eth_dev {
 
 int gmac_mdio_write(gmac_handle_t *gmac, int reg, unsigned int data);
 int gmac_mdio_read(gmac_handle_t *gmac, int reg, unsigned int *data);
-
-
-#ifdef __cplusplus
-}
-#endif /* __cplusplus */
-
 #endif /* __HAL_GMAC_DWC_ETH_QOS_H_ */
-

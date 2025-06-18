@@ -545,7 +545,8 @@ int hal_dwmci_send_cmd(struct dwmci_host *host, struct mmc_cmd *cmd,
 		 * below shall be debug(). eMMC cards also do not favor
 		 * CMD8, please keep that in mind.
 		 */
-		printf("%s: Response Timeout. resp0=0x%x\n", __func__, dwmci_readl(host, DWMCI_RESP0));
+		printf("Send CMD%d Response Timeout. resp0=0x%x\n", cmd->cmdidx,
+			dwmci_readl(host, DWMCI_RESP0));
 		cmd->err = -ETIMEOUT;
 		return -ETIMEOUT;
 	} else if (mask & DWMCI_INT_RESP_ERR) {

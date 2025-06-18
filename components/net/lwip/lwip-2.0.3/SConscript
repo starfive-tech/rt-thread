@@ -80,6 +80,9 @@ if GetDepend(['RT_USING_LWIP_IPV6']):
 if GetDepend(['RT_LWIP_USING_PING']):
     src += Glob('src/apps/ping/ping.c')
 
+if GetDepend(['RT_LWIP_USING_TFTP']):
+    src += Glob('src/apps/tftp/*.c')
+
 group = DefineGroup('lwIP', src, depend = ['RT_USING_LWIP', 'RT_USING_LWIP203'], CPPPATH = path)
 
 Return('group')

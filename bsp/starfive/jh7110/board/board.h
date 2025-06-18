@@ -69,8 +69,6 @@ unsigned long sys_cur_time_ms(void);
 void sys_udelay(int us);
 void sys_mdelay(int ms);
 unsigned int sys_gmac_get_csr_clk(int id);
-void sys_gmac_invalidate_cache_range(unsigned long start, unsigned long end);
-void sys_gmac_flush_dcache_range(unsigned long start, unsigned long end);
 void sys_tick_sleep(unsigned int tick);
 void sys_wait_masteros_ready(void);
 int env_is_ready(void);
