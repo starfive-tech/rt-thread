@@ -4,6 +4,7 @@
 
 #include <rtthread.h>
 #include <rtdevice.h>
+#include <cache.h>
 #include <netif/ethernetif.h>
 #include <netif/etharp.h>
 #include <lwip/sys.h>
@@ -14,6 +15,20 @@
 #include "interrupt.h"
 #include "hal_gmac.h"
 #include "plic.h"
+
+/* The `const' in roundup() prevents gcc-3.3 from calling __divdi3 */
+#define roundup(x, y) (					\
+{							\
+	const typeof(y) __y = y;			\
+	(((x) + (__y - 1)) / __y) * __y;		\
+}							\
+)
+#define rounddown(x, y) (				\
+{							\
+	typeof(x) __x = (x);				\
+	__x - (__x % (y));				\
+}							\
+)
 
 enum {
 	GMAC_START = -1,
@@ -76,9 +91,7 @@ static gmac_handle_t dw_gmac[] =
 #endif
 };
 
-void sys_gmac_invalidate_cache_range(unsigned long start, unsigned long end){}
-void sys_gmac_flush_dcache_range(unsigned long start, unsigned long end) {}
-
+/*
 void dw_gmac_pkt_dump(const char *msg, const struct pbuf *p)
 {
 	rt_uint32_t i;
@@ -98,6 +111,7 @@ void dw_gmac_pkt_dump(const char *msg, const struct pbuf *p)
 	}
 	DW_GMAC_TRACE("\n\n");
 }
+*/
 
 void gmac_link_change(gmac_handle_t *dev,int up)
 {
@@ -145,90 +159,91 @@ static void rt_hw_gmac_isr(int irq, void *arg)
 
 void phy_link_detect(void *param)
 {
-    unsigned short bmsr = 0;
-    unsigned short link_status = 0;
-    unsigned short phy_val;
-    int ret = -1, i;
+	unsigned short bmsr = 0;
+	unsigned short link_status = 0;
+	unsigned short phy_val;
+	int ret = -1, i;
 
-    while(1)
-    {
-        for (i = (GMAC_START + 1); i < GMAC_CNT; i++) {
-	    gmac_handle_t *gmac = &dw_gmac[i];
-	    if (gmac->phy_dev && gmac->phy_dev->phy_detect_start)
-		gmac->phy_dev->ops->check_link_status(gmac);
+	while(1) {
+		for (i = (GMAC_START + 1); i < GMAC_CNT; i++) {
+			gmac_handle_t *gmac = &dw_gmac[i];
+			if (gmac->phy_dev && gmac->phy_dev->phy_detect_start)
+				gmac->phy_dev->ops->check_link_status(gmac);
+		}
+		sys_tick_sleep(RT_TICK_PER_SECOND);
 	}
-	sys_tick_sleep(RT_TICK_PER_SECOND);
-    }
 }
 
 static rt_err_t dw_gmac_init(rt_device_t device)
 {
-    gmac_handle_t *gmac = (gmac_handle_t *)device;
-    rt_thread_t link_detect;
-    char gmac_name[8] = "gmac0";
-    int ret;
-    RT_ASSERT(device);
+	gmac_handle_t *gmac = (gmac_handle_t *)device;
+	rt_thread_t link_detect;
+	char gmac_name[8] = "gmac0";
+	int ret;
+	RT_ASSERT(device);
 
-    if (gmac->pcie_iobase)
-	gmac->msi_handler = rt_hw_gmac_isr;
-    gmac = gmac->ops->open(gmac);
+	//if (gmac->pcie_iobase)
+	//	gmac->msi_handler = rt_hw_gmac_isr;
+	gmac = gmac->ops->open(gmac);
 
-    if (!gmac)
-	return -RT_ERROR;
+	if (!gmac)
+		return -RT_ERROR;
 
-    gmac_name[4] = '0' + gmac->id;
-    if (!gmac->pcie_iobase)
-	rt_hw_interrupt_install(gmac->gmac_config.irq, rt_hw_gmac_isr, gmac, gmac_name);
+	gmac_name[4] = '0' + gmac->id;
+	//if (!gmac->pcie_iobase)
+		rt_hw_interrupt_install(gmac->gmac_config.irq, rt_hw_gmac_isr,
+					gmac, gmac_name);
 
-    if (gmac->phy_dev) {
-	if (gmac->phy_dev->link_status)
-		gmac_link_change(gmac, 1);
-	gmac->phy_dev->phy_detect_start = 1;
-    }
+	if (gmac->phy_dev) {
+		if (gmac->phy_dev->link_status)
+			gmac_link_change(gmac, 1);
+		gmac->phy_dev->phy_detect_start = 1;
+	}
 
-    return 0;
+	return 0;
 }
 
 static rt_err_t dw_gmac_open(rt_device_t dev, rt_uint16_t oflag)
 {
-    return RT_EOK;
+	return RT_EOK;
 }
 
 static rt_err_t dw_gmac_close(rt_device_t dev)
 {
-    return RT_EOK;
+	return RT_EOK;
 }
 
-static rt_ssize_t dw_gmac_read(rt_device_t dev, rt_off_t pos, void *buffer, rt_size_t size)
+static rt_ssize_t dw_gmac_read(rt_device_t dev, rt_off_t pos,
+				void *buffer, rt_size_t size)
 {
-    rt_set_errno(-RT_ENOSYS);
-    return 0;
+	rt_set_errno(-RT_ENOSYS);
+	return 0;
 }
 
-static rt_ssize_t dw_gmac_write(rt_device_t dev, rt_off_t pos, const void *buffer, rt_size_t size)
+static rt_ssize_t dw_gmac_write(rt_device_t dev, rt_off_t pos,
+				const void *buffer, rt_size_t size)
 {
-    rt_set_errno(-RT_ENOSYS);
-    return 0;
+	rt_set_errno(-RT_ENOSYS);
+	return 0;
 }
 
 static rt_err_t dw_gmac_control(rt_device_t device, int cmd, void *args)
 {
-    gmac_handle_t *gmac = (gmac_handle_t *)device;
-    RT_ASSERT(device);
+	gmac_handle_t *gmac = (gmac_handle_t *)device;
+	RT_ASSERT(device);
 
-    switch (cmd)
-    {
-    case NIOCTL_GADDR:
-        if (args)
-		rt_memcpy(args, &gmac->gmac_config.enetaddr[0], 6);
-        else
-		return -RT_ERROR;
-        break;
-    default :
-        break;
-    }
+	switch (cmd) {
+	case NIOCTL_GADDR:
+		if (args)
+			rt_memcpy(args, &gmac->gmac_config.enetaddr[0], 6);
+		else
+			return -RT_ERROR;
+		break;
+	default:
+		break;
+	}
 
-    return RT_EOK;
+	return RT_EOK;
 }
 
 void dw_gmac_pbuf_free(struct pbuf *p)
@@ -236,146 +251,158 @@ void dw_gmac_pbuf_free(struct pbuf *p)
 	struct gmac_lwip_pbuf *lwip_buf = (void *)p;
 	gmac_handle_t *gmac_dev = lwip_buf->gmacdev;
 
-	//SYS_ARCH_DECL_PROTECT(old_level);
-	//SYS_ARCH_PROTECT(old_level);
 	gmac_dev->ops->free_pkt(gmac_dev->priv, lwip_buf->buf);
 	memp_free_pool(lwip_buf->gmacdev->memp_rx_pool, lwip_buf);
-	//SYS_ARCH_UNPROTECT(old_level);
 }
 
 static rt_err_t dw_gmac_tx(rt_device_t dev, struct pbuf *p)
 {
-    gmac_handle_t *gmac = (gmac_handle_t *)dev;
-    struct pbuf *q;
-    void *dist;
-    int copy_offset = 0, ret;
+	gmac_handle_t *gmac = (gmac_handle_t *)dev;
+	struct pbuf *q;
+	void *dist;
+	int copy_offset = 0, ret;
 
-    if (!gmac->phy_dev || !gmac->phy_dev->link_status)
-	return -RT_ERROR;
+	if (!gmac->phy_dev || !gmac->phy_dev->link_status)
+		return -RT_ERROR;
 
-    ret = gmac->ops->check_descriptor(gmac->priv, &dist);
-    if (ret < 0) {
-	return -RT_ERROR;
-    }
+	ret = gmac->ops->check_descriptor(gmac->priv, &dist);
+	if (ret < 0)
+		return -RT_ERROR;
 
-    LOG_DBG("gmac tx packet len %d total len %d\n", p->len, p->tot_len);
+	LOG_DBG("gmac tx packet len %d total len %d\n", p->len, p->tot_len);
 
-    for(q = p;q != RT_NULL;q=q->next)
-    {
-        rt_memcpy(dist + copy_offset,q->payload,q->len);
-        copy_offset += q->len;
+	for (q = p; q != RT_NULL; q = q->next) {
+		rt_memcpy(dist + copy_offset, q->payload, q->len);
+		copy_offset += q->len;
 
-        if(copy_offset > HAL_ETHERNET_MTU)
-        {
-            rt_kprintf("send data exceed max len copy_offset %d\n",copy_offset);
-            return -RT_ERROR;
-        }
-    }
+		if (copy_offset > HAL_ETHERNET_MTU) {
+			rt_kprintf("send data exceed max len copy_offset %d\n",
+				copy_offset);
+			return -RT_ERROR;
+		}
+	}
 
-    return gmac->ops->send(gmac->priv, copy_offset);
+	return gmac->ops->send(gmac->priv, copy_offset);
+}
 
+static void inval_buffer_generic(void *buf, int size)
+{
+	unsigned long start = rounddown((unsigned long)buf, 64);
+	unsigned long end = roundup((unsigned long)buf + size, 64);
+
+	invalidate_dcache_range(start, end);
 }
 
 static struct pbuf *dw_gmac_rx(rt_device_t dev)
 {
-    gmac_handle_t *gmac = (gmac_handle_t *)dev;
-    struct pbuf *pbuf = RT_NULL;
-    struct gmac_lwip_pbuf *lwip_buf;
-    int rx_index, pkt_len;
-    void *packetp;
+	gmac_handle_t *gmac = (gmac_handle_t *)dev;
+	struct pbuf *pbuf = RT_NULL;
+	struct gmac_lwip_pbuf *lwip_buf;
+	int rx_index, pkt_len;
+	void *packetp;
 
-    if (!gmac->phy_dev || !gmac->phy_dev->link_status)
-	return NULL;
+	if (!gmac->phy_dev || !gmac->phy_dev->link_status)
+		return NULL;
 
-    if ((pkt_len = gmac->ops->recv(gmac->priv, &packetp)) > 0) {
-	LOG_DBG("gmac rx packet len %d\n", pkt_len);
-        lwip_buf = (void *)memp_malloc_pool(gmac->memp_rx_pool);
-	RT_ASSERT(lwip_buf);
-        {
-	    lwip_buf->p.custom_free_function = dw_gmac_pbuf_free;
-	    lwip_buf->buf	= packetp;
-	    lwip_buf->gmacdev = gmac;
+	if ((pkt_len = gmac->ops->recv(gmac->priv, &packetp)) > 0) {
+		LOG_DBG("gmac rx packet len %d\n", pkt_len);
+		lwip_buf = (void *)memp_malloc_pool(gmac->memp_rx_pool);
+		RT_ASSERT(lwip_buf);
+		{
+		lwip_buf->p.custom_free_function = dw_gmac_pbuf_free;
+		lwip_buf->buf = packetp;
+		lwip_buf->gmacdev = gmac;
 
-	    pbuf = pbuf_alloced_custom(PBUF_RAW,
-				   pkt_len,
-				   PBUF_REF,
-				   &lwip_buf->p,
-				   packetp,
-				   HAL_ETHERNET_MTU);
-	    if (pbuf == RT_NULL)
-	        rt_kprintf("%s: failed to alloted %08x\n", gmac->name, pbuf);
-         }
-    }
+		inval_buffer_generic(packetp, pkt_len);
+		pbuf = pbuf_alloced_custom(PBUF_RAW,
+					pkt_len,
+					PBUF_REF,
+					&lwip_buf->p,
+					packetp,
+					HAL_ETHERNET_MTU);
+		if (pbuf == RT_NULL)
+			rt_kprintf("%s: failed to alloted %08x\n", gmac->name, pbuf);
+		}
+	}
 
-    return pbuf;
+	return pbuf;
 }
 
 static void get_gmac_addr_from_sharemem(gmac_handle_t *gmac, int index)
 {
-    void *base = get_rpmsg_sharemem_base();
-    const char *addr = gmac->gmac_config.enetaddr;
+	void *base = get_rpmsg_sharemem_base();
+	const char *addr = gmac->gmac_config.enetaddr;
 
-    if (index == 0)
-	rt_memcpy(gmac->gmac_config.enetaddr, base, 6);
-    else if (index == 1)
-	rt_memcpy(gmac->gmac_config.enetaddr, base + 8, 6);
+	if (index == 0)
+		rt_memcpy(gmac->gmac_config.enetaddr, base, 6);
+	else if (index == 1)
+		rt_memcpy(gmac->gmac_config.enetaddr, base + 8, 6);
+
+	/* assigned default mac address */
+	if (gmac->gmac_config.enetaddr[0] == 0xff && gmac->gmac_config.enetaddr[1] == 0xff) {
+		gmac->gmac_config.enetaddr[0] = 0x6c;
+		gmac->gmac_config.enetaddr[1] = 0xcf;
+		gmac->gmac_config.enetaddr[2] = 0x39;
+		gmac->gmac_config.enetaddr[3] = 0x7c;
+		gmac->gmac_config.enetaddr[4] = 0xae;
+		gmac->gmac_config.enetaddr[5] = 0x5d;
+	}
 }
 
 int rt_hw_gmac_init(void)
 {
-    int i;
-    rt_err_t ret = RT_EOK;
-    rt_thread_t link_detect;
+	int i;
+	rt_err_t ret = RT_EOK;
+	rt_thread_t link_detect;
 
-    for (i = (GMAC_START + 1); i < GMAC_CNT; i++)
-    {
-        gmac_handle_t *gmac = &dw_gmac[i];
-
-#if defined(BSP_USING_EXT_GMAC)
-	if (i == GMAC_EXT_IDX) {
-		ret = rtl_gmac_ops_init(gmac);
-		if (ret < 0)
-			break;
-	} else
-#endif
-		eqos_gmac_ops_init(gmac);
-        /* Register member functions */
-        gmac->eth.parent.type       = RT_Device_Class_NetIf;
-        gmac->eth.parent.init       = dw_gmac_init;
-        gmac->eth.parent.open       = dw_gmac_open;
-        gmac->eth.parent.close      = dw_gmac_close;
-        gmac->eth.parent.read       = dw_gmac_read;
-        gmac->eth.parent.write      = dw_gmac_write;
-        gmac->eth.parent.control    = dw_gmac_control;
-        gmac->eth.parent.user_data  = gmac;
-        gmac->eth.eth_rx            = dw_gmac_rx;
-        gmac->eth.eth_tx            = dw_gmac_tx;
-
-        /* Initial zero_copy rx pool */
-        memp_init_pool(gmac->memp_rx_pool);
-	eth_device_linkchange(&gmac->eth, RT_FALSE);
+	for (i = (GMAC_START + 1); i < GMAC_CNT; i++) {
+		gmac_handle_t *gmac = &dw_gmac[i];
 
 #if defined(BSP_USING_EXT_GMAC)
-	if (i != GMAC_EXT_IDX)
+		if (i == GMAC_EXT_IDX) {
+			ret = rtl_gmac_ops_init(gmac);
+			if (ret < 0)
+				break;
+		} else
 #endif
-		get_gmac_addr_from_sharemem(gmac, gmac->id);
+			eqos_gmac_ops_init(gmac);
 
-        /* Register eth device */
-        ret = eth_device_init(&gmac->eth, gmac->name);
+		/* Register member functions */
+		gmac->eth.parent.type = RT_Device_Class_NetIf;
+		gmac->eth.parent.init = dw_gmac_init;
+		gmac->eth.parent.open = dw_gmac_open;
+		gmac->eth.parent.close = dw_gmac_close;
+		gmac->eth.parent.read = dw_gmac_read;
+		gmac->eth.parent.write = dw_gmac_write;
+		gmac->eth.parent.control = dw_gmac_control;
+		gmac->eth.parent.user_data = gmac;
+		gmac->eth.eth_rx = dw_gmac_rx;
+		gmac->eth.eth_tx = dw_gmac_tx;
 
-        RT_ASSERT(ret == RT_EOK);
-    }
+		/* Initial zero_copy rx pool */
+		memp_init_pool(gmac->memp_rx_pool);
+		eth_device_linkchange(&gmac->eth, RT_FALSE);
 
-    link_detect = rt_thread_create("link_detect",
-			phy_link_detect,
-			NULL,
-			4096,
-			13,
-			20);
+#if defined(BSP_USING_EXT_GMAC)
+		if (i != GMAC_EXT_IDX)
+#endif
+			get_gmac_addr_from_sharemem(gmac, gmac->id);
 
-    if (link_detect != RT_NULL)
-	    rt_thread_startup(link_detect);
+		/* Register eth device */
+		ret = eth_device_init(&gmac->eth, gmac->name);
+		RT_ASSERT(ret == RT_EOK);
+	}
 
-    return 0;
+	link_detect = rt_thread_create("link_detect",
+					phy_link_detect,
+					NULL,
+					4096,
+					13,
+					20);
+
+	if (link_detect != RT_NULL)
+		rt_thread_startup(link_detect);
+
+	return 0;
 }
 #endif /* HAL_GMAC_ENABLED */

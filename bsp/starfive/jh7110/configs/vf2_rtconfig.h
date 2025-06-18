@@ -164,6 +164,8 @@
 #define RT_USING_POSIX_FS
 #define RT_USING_POSIX_DEVIO
 #define RT_USING_POSIX_STDIO
+#define RT_USING_POSIX_POLL
+#define RT_USING_POSIX_SELECT
 #define RT_USING_POSIX_TERMIOS
 #define RT_USING_POSIX_DELAY
 #define RT_USING_POSIX_CLOCK
@@ -235,6 +237,7 @@
 #define RT_LWIP_NETIF_LOOPBACK
 #define LWIP_NETIF_LOOPBACK 1
 #define RT_LWIP_USING_PING
+#define RT_LWIP_USING_TFTP
 #define RT_LWIP_DEBUG
 #define RT_LWIP_NETIF_DEBUG
 
@@ -380,9 +383,9 @@
 
 #define BSP_USING_GMAC
 #define BSP_USING_GMAC1
-#define BSP_USING_EXT_GMAC
-#define BSP_USING_PCIE
-#define BSP_USING_PCIE1
+/* #define BSP_USING_EXT_GMAC */
+/* #define BSP_USING_PCIE
+#define BSP_USING_PCIE1 */
 /* #define BSP_USING_CAN */
 /* #define BSP_USING_CAN0 */
 #define BSP_USING_I2C
@@ -400,12 +403,12 @@
 
 /* pcie Drivers Configuration */
 
-#define PLDA_PCIE
+/* #define PLDA_PCIE */
 
 /* Ethernet Drivers Configuration */
 
 #define DWC_GMAC
-#define RTL_PCIE_GMAC
+/* #define RTL_PCIE_GMAC */
 
 /* CAN Drivers Configuration */
 /* #define CAST_CAN */

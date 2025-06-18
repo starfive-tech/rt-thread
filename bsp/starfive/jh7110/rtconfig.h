@@ -43,6 +43,8 @@
 #define RT_PAGE_MAX_ORDER 11
 #define RT_USING_MEMPOOL
 #define RT_USING_SMALL_MEM
+#define RT_USING_MEMHEAP
+#define RT_MEMHEAP_FAST_MODE
 #define RT_USING_SMALL_MEM_AS_HEAP
 #define RT_USING_HEAP
 
@@ -90,7 +92,22 @@
 #define RT_USING_DFS_V1
 #define DFS_FILESYSTEMS_MAX 4
 #define DFS_FILESYSTEM_TYPES_MAX 4
+#define RT_USING_DFS_ELMFAT
+
+/* elm-chan's FatFs, Generic FAT Filesystem Module */
+#define RT_DFS_ELM_CODE_PAGE 437
+#define RT_DFS_ELM_WORD_ACCESS
+#define RT_DFS_ELM_USE_LFN_3
+#define RT_DFS_ELM_USE_LFN 3
+#define RT_DFS_ELM_LFN_UNICODE_0
+#define RT_DFS_ELM_LFN_UNICODE 0
+#define RT_DFS_ELM_MAX_LFN 255
+#define RT_DFS_ELM_DRIVES 2
+#define RT_DFS_ELM_MAX_SECTOR_SIZE 512
+#define RT_DFS_ELM_REENTRANT
+#define RT_DFS_ELM_MUTEX_TIMEOUT 3000
 #define RT_USING_DFS_DEVFS
+#define RT_USING_DFS_RAMFS
 
 /* Device Drivers */
 
@@ -102,8 +119,9 @@
 #define RT_USING_SERIAL
 #define RT_USING_SERIAL_V1
 #define RT_SERIAL_RB_BUFSZ 256
-#define RT_USING_CAN
-#define RT_CAN_USING_CANFD
+/* #define RT_USING_CAN */
+/* #define RT_CAN_USING_CANFD */
+#define RT_USING_I2C
 #define RT_USING_HWTIMER
 #define RT_USING_CPUTIME
 #define RT_USING_CPUTIME_RISCV
@@ -114,6 +132,18 @@
 #define RT_USING_RANDOM
 #define RT_USING_RTC
 #define RT_USING_KTIME
+#define RT_USING_SPI
+#define RT_USING_QSPI
+#define RT_USING_PWM
+#define RT_USING_WDT
+#define RT_USING_SENSOR
+#define RT_USING_SDIO
+#define RT_SDIO_STACK_SIZE 4096
+#define RT_SDIO_THREAD_PRIORITY 15
+#define RT_MMCSD_STACK_SIZE 4096
+#define RT_MMCSD_MAX_PARTITION 16
+/* #define RT_USING_SFUD */
+/* #define RT_SFUD_USING_SFDP */
 
 /* Using USB */
 
@@ -134,6 +164,8 @@
 #define RT_USING_POSIX_FS
 #define RT_USING_POSIX_DEVIO
 #define RT_USING_POSIX_STDIO
+#define RT_USING_POSIX_POLL
+#define RT_USING_POSIX_SELECT
 #define RT_USING_POSIX_TERMIOS
 #define RT_USING_POSIX_DELAY
 #define RT_USING_POSIX_CLOCK
@@ -205,6 +237,7 @@
 #define RT_LWIP_NETIF_LOOPBACK
 #define LWIP_NETIF_LOOPBACK 1
 #define RT_LWIP_USING_PING
+#define RT_LWIP_USING_TFTP
 #define RT_LWIP_DEBUG
 #define RT_LWIP_NETIF_DEBUG
 
@@ -234,12 +267,6 @@
 
 
 /* CYW43012 WiFi */
-
-
-/* BL808 WiFi */
-
-
-/* CYW43439 WiFi */
 
 
 /* IoT Cloud */
@@ -346,7 +373,7 @@
 
 #define RISCV_S_MODE
 #define RISCV_DEFINE_PLIC_OFFSET
-#define BSP_USING_DEVKITS
+#define BSP_USING_VF2
 #define BOARD_RV64
 #define ENABLE_FPU
 #define ARCH_USING_NEW_CTX_SWITCH
@@ -356,19 +383,35 @@
 
 #define BSP_USING_GMAC
 #define BSP_USING_GMAC1
-#define BSP_USING_CAN
-#define BSP_USING_CAN0
+/* #define BSP_USING_EXT_GMAC */
+/* #define BSP_USING_PCIE
+#define BSP_USING_PCIE1 */
+/* #define BSP_USING_CAN */
+/* #define BSP_USING_CAN0 */
+#define BSP_USING_I2C
+#define BSP_USING_SPI
+#define BSP_USING_SPI0
+#define BSP_USING_QSPI
+#define BSP_USING_PWM
+#define BSP_USING_TIMER
+#define BSP_USING_WDT
+#define BSP_USING_RTC
+#define BSP_USING_SENSOR
+#define BSP_USING_SDIO
+/* #define BSP_USING_SDIO0 */
+#define BSP_USING_SDIO1
 
 /* pcie Drivers Configuration */
 
+/* #define PLDA_PCIE */
 
 /* Ethernet Drivers Configuration */
 
 #define DWC_GMAC
+/* #define RTL_PCIE_GMAC */
 
 /* CAN Drivers Configuration */
-
-#define CAST_CAN
+/* #define CAST_CAN */
 
 /* component Configuration */
 

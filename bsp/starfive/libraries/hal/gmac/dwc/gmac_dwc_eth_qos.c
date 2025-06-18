@@ -305,9 +305,6 @@ static int eqos_send(void *priv, int length)
     eqos_desc_t *tx_desc;
     int i;
 
-    sys_gmac_flush_dcache_range(rounddown((unsigned long)eqos_dev->tx_dma_buf, ARCH_DMA_MINALIGN),
-        roundup((unsigned long)eqos_dev->tx_dma_buf + length, ARCH_DMA_MINALIGN));
-
     tx_desc = &(eqos_dev->tx_descs[eqos_dev->tx_desc_idx]);
     tx_desc->des0 = (unsigned long)eqos_dev->tx_dma_buf[eqos_dev->tx_desc_idx];
     tx_desc->des1 = 0;
@@ -318,9 +315,6 @@ static int eqos_send(void *priv, int length)
      */
     mb();
     tx_desc->des3 = EQOS_DESC3_OWN | EQOS_DESC3_FD | EQOS_DESC3_LD | length;
-
-    sys_gmac_flush_dcache_range(rounddown((unsigned long)tx_desc, ARCH_DMA_MINALIGN),
-        roundup((unsigned long)tx_desc + EQOS_DESCRIPTOR_SIZE, ARCH_DMA_MINALIGN));
 
     sys_writel((unsigned long)(&(eqos_dev->tx_descs[eqos_dev->tx_desc_idx])),
 	&eqos_dev->dma_regs->ch0_txdesc_tail_pointer);
@@ -338,12 +332,11 @@ static int eqos_recv(void *priv, void **packetp)
     int length;
 
     rx_desc = &(eqos_dev->rx_descs[eqos_dev->rxbusy]);
-    sys_gmac_invalidate_cache_range(rounddown((unsigned long)rx_desc, ARCH_DMA_MINALIGN),
-        roundup((unsigned long)rx_desc + EQOS_DESCRIPTOR_SIZE, ARCH_DMA_MINALIGN));
     if (rx_desc->des3 & EQOS_DESC3_OWN) {
         //hal_printf("RX packet not available %d\n", eqos_dev->rxbusy);
         return -1;
     }
+
     length = rx_desc->des3 & 0x7fff;
     if (!length) {
 	hal_printf("RX packet len 0 %d\n", eqos_dev->rxbusy);
@@ -364,10 +357,6 @@ static int eqos_recv(void *priv, void **packetp)
     eqos_dev->busyrxdesc--;
     //printf("%s: *packetp=%p, length=%d\n", __func__, *packetp, length);
     // printf("CRC Err:%d  LT:%d\n", (rx_desc->des3&BIT(24) != 0), (rx_desc->des3>>16)&0x7);
-#if 0
-    sys_gmac_invalidate_cache_range(rounddown((unsigned long)*packetp, ARCH_DMA_MINALIGN),
-        roundup((unsigned long)*packetp + length, ARCH_DMA_MINALIGN));
-#endif
     return length;
 }
 
@@ -403,8 +392,6 @@ static int eqos_free_pkt(void *priv, void *packet)
     mb();
     rx_desc->des3 = EQOS_DESC3_OWN | EQOS_DESC3_BUF1V | EQOS_DESC3_IOC;
 
-    sys_gmac_flush_dcache_range(rounddown((unsigned long)rx_desc, ARCH_DMA_MINALIGN),
-        roundup((unsigned long)rx_desc + EQOS_DESCRIPTOR_SIZE, ARCH_DMA_MINALIGN));
     sys_writel((unsigned long)rx_desc, &eqos_dev->dma_regs->ch0_rxdesc_tail_pointer);
 
     eqos_dev->rxnext++;
@@ -459,7 +446,8 @@ static int eqos_resources_malloc(eqos_eth_dev_t *eqos_dev)
     int ret;
     int i;
 
-    eqos_dev->descs_noalign = hal_malloc(EQOS_DESCRIPTORS_SIZE  + EQOS_DESCRIPTOR_ALIGN);//memalign(EQOS_DESCRIPTOR_ALIGN, EQOS_DESCRIPTORS_SIZE);
+    //memalign(EQOS_DESCRIPTOR_ALIGN, EQOS_DESCRIPTORS_SIZE);
+    eqos_dev->descs_noalign = hal_malloc(EQOS_DESCRIPTORS_SIZE  + EQOS_DESCRIPTOR_ALIGN);
     if (!eqos_dev->descs_noalign) {
         hal_printf("%s: eqos_alloc_descs() failed\n", __func__);
         ret = -1;
@@ -471,7 +459,8 @@ static int eqos_resources_malloc(eqos_eth_dev_t *eqos_dev)
     eqos_dev->rx_descs = (eqos_dev->tx_descs + EQOS_DESCRIPTORS_TX);
 
     for (i = 0; i < EQOS_DESCRIPTORS_TX; i++) {
-	eqos_dev->tx_dma_buf_noalign[i] = hal_malloc(EQOS_MAX_PACKET_SIZE + EQOS_BUFFER_ALIGN);//memalign(EQOS_BUFFER_ALIGN, EQOS_MAX_PACKET_SIZE);
+	//memalign(EQOS_BUFFER_ALIGN, EQOS_MAX_PACKET_SIZE);
+	eqos_dev->tx_dma_buf_noalign[i] = hal_malloc(EQOS_MAX_PACKET_SIZE + EQOS_BUFFER_ALIGN);
     	if (!eqos_dev->tx_dma_buf_noalign) {
 	    hal_printf("%s: memalign(tx_dma_buf) failed\n", __func__);
             ret = -1;
@@ -481,7 +470,8 @@ static int eqos_resources_malloc(eqos_eth_dev_t *eqos_dev)
     }
 
     for (i = 0; i < EQOS_DESCRIPTORS_RX; i++) {
-	eqos_dev->rx_dma_buf_noalign[i] = hal_malloc(EQOS_RX_BUFFER_SIZE + EQOS_BUFFER_ALIGN);//memalign(EQOS_BUFFER_ALIGN, EQOS_MAX_PACKET_SIZE);
+	//memalign(EQOS_BUFFER_ALIGN, EQOS_MAX_PACKET_SIZE);
+	eqos_dev->rx_dma_buf_noalign[i] = hal_malloc(EQOS_RX_BUFFER_SIZE + EQOS_BUFFER_ALIGN);
 	if (!eqos_dev->rx_dma_buf_noalign[i]) {
             hal_printf("%s: memalign(rx_dma_buf) failed\n", __func__);
             ret = -1;
@@ -489,8 +479,6 @@ static int eqos_resources_malloc(eqos_eth_dev_t *eqos_dev)
         }
 	eqos_dev->rx_dma_buf[i] = (void *)ALIGN((unsigned long)eqos_dev->rx_dma_buf_noalign[i], EQOS_BUFFER_ALIGN);
     }
-
-    //sys_gmac_invalidate_cache_range(rounddown((unsigned long)eqos_dev->rx_dma_buf, ARCH_DMA_MINALIGN), roundup((unsigned long)eqos_dev->rx_dma_buf + EQOS_RX_BUFFER_SIZE, ARCH_DMA_MINALIGN));
 
     return 0;
 
@@ -791,10 +779,7 @@ static int eqos_eth_init(eqos_eth_dev_t *eqos_dev)
 
         mb();
 	eqos_dev->busyrxdesc++;
-        sys_gmac_flush_dcache_range(rounddown((unsigned long)rx_desc, ARCH_DMA_MINALIGN),
-		roundup((unsigned long)rx_desc + EQOS_DESCRIPTOR_SIZE, ARCH_DMA_MINALIGN));
     }
-    sys_gmac_flush_dcache_range(rounddown((unsigned long)eqos_dev->descs, ARCH_DMA_MINALIGN), roundup((unsigned long)eqos_dev->descs + EQOS_DESCRIPTORS_SIZE, ARCH_DMA_MINALIGN));
 
     sys_writel(0, &eqos_dev->dma_regs->ch0_txdesc_list_haddress);
     sys_writel((unsigned long)eqos_dev->tx_descs, &eqos_dev->dma_regs->ch0_txdesc_list_address);
@@ -856,7 +841,6 @@ static gmac_handle_t* eqos_open(gmac_handle_t *gmac)
     eqos_dev->mac_regs = (void *)(gmac->base + EQOS_MAC_REGS_BASE);
     eqos_dev->mtl_regs = (void *)(gmac->base + EQOS_MTL_REGS_BASE);
     eqos_dev->dma_regs = (void *)(gmac->base + EQOS_DMA_REGS_BASE);
-    eqos_dev->tegra186_regs = (void *)(gmac->base + EQOS_TEGRA186_REGS_BASE);
 
     ret = genric_gmac_phy_init(gmac);
     if (ret) {
