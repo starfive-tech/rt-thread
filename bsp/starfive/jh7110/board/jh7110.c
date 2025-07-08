@@ -836,7 +836,7 @@ void pcie_plat_init(struct pcie *pcie)
 
 void jh7110_driver_init(void)
 {
-	//sys_wait_masteros_ready();
+	sys_wait_masteros_ready();
 
 	hal_printf("jh7110_driver_init...\n");
 
