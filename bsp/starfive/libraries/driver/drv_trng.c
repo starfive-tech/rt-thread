@@ -36,7 +36,7 @@ static void trng_irq_handler(int vector, void *param)
 		trng_random_done = 1;
 	}
 
-	rt_kprintf("int status: 0x%x\n", istat);
+	//rt_kprintf("int status: 0x%x\n", istat);
 }
 
 

@@ -21,7 +21,7 @@ static void rtc_irq_handler(int vector, void *param)
 
 	irq_status = stf_rtc.regs->irq_status;
 
-	rt_kprintf("int status: 0x%x\n", irq_status);
+	//rt_kprintf("int status: 0x%x\n", irq_status);
 }
 
 static rt_err_t rtc_configure(void)
