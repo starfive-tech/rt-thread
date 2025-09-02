@@ -13,6 +13,7 @@
 
 #include <rtthread.h>
 #include <rtconfig.h>
+#include "hal_gmac.h"
 
 extern unsigned int __bss_start;
 extern unsigned int __bss_end;
@@ -24,6 +25,8 @@ extern unsigned int __bss_end;
 #define RT_HW_PAGE_START RT_HW_HEAP_END
 #define RT_HW_PAGE_END   ((void *)(KERNEL_VADDR_START + 8 * 1024 * 1024))
 */
+
+
 
 void rt_hw_board_init(void);
 void rt_init_user_mem(struct rt_thread *thread, const char *name,
@@ -43,6 +46,7 @@ void uart_set_pinctrl(int id);
 
 #if defined(BSP_USING_GMAC)
 int rt_hw_gmac_init(void);
+
 #endif
 #if defined(BSP_USING_PCIE)
 int rt_hw_pcie_init(void);
