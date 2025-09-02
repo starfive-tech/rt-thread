@@ -5,14 +5,8 @@
 #include "board.h"
 #include "hal_gmac.h"
 #include "interrupt.h"
-#include "lwipopts.h"
 #include "plic.h"
 #include <cache.h>
-#include <lwip/icmp.h>
-#include <lwip/pbuf.h>
-#include <lwip/sys.h>
-#include <netif/etharp.h>
-#include <netif/ethernetif.h>
 #include <rtdevice.h>
 #include <rtthread.h>
 #include <stdio.h>
@@ -43,77 +37,36 @@ enum {
   GMAC_CNT,
 };
 
-struct gmac_lwip_pbuf {
-  struct pbuf_custom p;
-  void *buf;
-  gmac_handle_t *gmacdev;
-};
-
 #define HAL_ETHERNET_MTU 1536
 
-/* Private variables
- * ------------------------------------------------------------*/
-#if defined(BSP_USING_GMAC0)
-LWIP_MEMPOOL_DECLARE(gmac0_rx, HAL_EQOS_DESC_NUM, sizeof(struct gmac_lwip_pbuf),
-                     "GMAC0 RX PBUF pool");
-#endif
+/* Add missing macro definition */
+#define NIOCTL_GADDR 0x01
 
-#if defined(BSP_USING_GMAC1)
-LWIP_MEMPOOL_DECLARE(gmac1_rx, HAL_EQOS_DESC_NUM, sizeof(struct gmac_lwip_pbuf),
-                     "GMAC1 RX PBUF pool");
-#endif
-
-#if defined(BSP_USING_EXT_GMAC)
-LWIP_MEMPOOL_DECLARE(gmac_ext_rx, HAL_EQOS_DESC_NUM,
-                     sizeof(struct gmac_lwip_pbuf), "pcie gmac RX PBUF pool");
-#endif
-
+/* Private variables */
 volatile gmac_handle_t dw_gmac[] = {
 #if defined(BSP_USING_GMAC0)
     {
         .name = "g0",
         .id = 0,
-        .memp_rx_pool = &memp_gmac0_rx,
+        .parent = RT_NULL,  // 初始化为NULL
     },
 #endif
 #if defined(BSP_USING_GMAC1)
     {
         .name = "g1",
         .id = 1,
-        .memp_rx_pool = &memp_gmac1_rx,
+        .parent = RT_NULL,  // 初始化为NULL
     },
 #endif
-#if defined(BSP_USING_EXT_GMAC) /* pcie gmac */
+#if defined(BSP_USING_EXT_GMAC)
     {
         .name = "ge",
         .id = 2,
-        .memp_rx_pool = &memp_gmac_ext_rx,
         .pcie_iobase = 0,
+        .parent = RT_NULL,  // 初始化为NULL
     },
 #endif
 };
-
-/*
-void dw_gmac_pkt_dump(const char *msg, const struct pbuf *p)
-{
-        rt_uint32_t i;
-        rt_uint8_t *ptr = p->payload;
-
-        DW_GMAC_TRACE("%s %d byte\n", msg, p->tot_len);
-
-        for (i = 0; i < p->tot_len; i++) {
-                if ((i % 8) == 0)
-                        DW_GMAC_TRACE("  ");
-
-                if ((i % 16) == 0)
-                        DW_GMAC_TRACE("\r\n");
-
-                DW_GMAC_TRACE("%02x ", *ptr);
-                ptr++;
-        }
-        DW_GMAC_TRACE("\n\n");
-}
-*/
 
 void gmac_link_change(gmac_handle_t *dev, int up) {
   if (up) {
@@ -123,7 +76,6 @@ void gmac_link_change(gmac_handle_t *dev, int up) {
       dev->phy_dev->mode_changed = 0;
     }
 
-    eth_device_linkchange(&dev->eth, RT_TRUE);
     dev->phy_dev->link_status = RT_TRUE;
     if (!dev->phy_dev->pcie_netcard) {
       plic_set_priority(dev->gmac_config.irq, 2);
@@ -134,7 +86,6 @@ void gmac_link_change(gmac_handle_t *dev, int up) {
     if (!dev->phy_dev->pcie_netcard)
       rt_hw_plic_irq_disable(dev->gmac_config.irq);
     dev->phy_dev->link_status = RT_FALSE;
-    eth_device_linkchange(&dev->eth, RT_FALSE);
   }
 }
 
@@ -151,7 +102,7 @@ static void rt_hw_gmac_isr(int irq, void *arg) {
   }
 
   if (ret & INT_RX) {
-    eth_device_ready(&gmac->eth);
+    // 接收中断处理
   }
 
   rt_hw_interrupt_enable(level);
@@ -165,9 +116,12 @@ void phy_link_detect(void *param) {
 
   while (1) {
     for (i = (GMAC_START + 1); i < GMAC_CNT; i++) {
-      gmac_handle_t *gmac = &dw_gmac[i];
-      if (gmac->phy_dev && gmac->phy_dev->phy_detect_start)
-        gmac->phy_dev->ops->check_link_status(gmac);
+      gmac_handle_t *gmac = (gmac_handle_t *)&dw_gmac[i];
+      
+      if (gmac->phy_dev && gmac->phy_dev->phy_detect_start) {
+        if (gmac->phy_dev->ops && gmac->phy_dev->ops->check_link_status)
+        	gmac->phy_dev->ops->check_link_status(gmac);
+      }
     }
     sys_tick_sleep(RT_TICK_PER_SECOND);
   }
@@ -175,7 +129,6 @@ void phy_link_detect(void *param) {
 
 static rt_err_t dw_gmac_init(rt_device_t device) {
   gmac_handle_t *gmac = (gmac_handle_t *)device;
-  rt_thread_t link_detect;
   char gmac_name[8] = "gmac0";
   int ret;
   RT_ASSERT(device);
@@ -237,77 +190,11 @@ static rt_err_t dw_gmac_control(rt_device_t device, int cmd, void *args) {
   return RT_EOK;
 }
 
-void dw_gmac_pbuf_free(struct pbuf *p) {
-  struct gmac_lwip_pbuf *lwip_buf = (void *)p;
-  gmac_handle_t *gmac_dev = lwip_buf->gmacdev;
-
-  gmac_dev->ops->free_pkt(gmac_dev->priv, lwip_buf->buf);
-  memp_free_pool(lwip_buf->gmacdev->memp_rx_pool, lwip_buf);
-}
-
-static rt_err_t dw_gmac_tx(rt_device_t dev, struct pbuf *p) {
-  gmac_handle_t *gmac = (gmac_handle_t *)dev;
-  struct pbuf *q;
-  void *dist;
-  int copy_offset = 0, ret;
-
-  if (!gmac->phy_dev || !gmac->phy_dev->link_status)
-    return -RT_ERROR;
-
-  ret = gmac->ops->check_descriptor(gmac->priv, &dist);
-  if (ret < 0)
-    return -RT_ERROR;
-
-  LOG_DBG("gmac tx packet len %d total len %d\n", p->len, p->tot_len);
-
-  for (q = p; q != RT_NULL; q = q->next) {
-    rt_memcpy(dist + copy_offset, q->payload, q->len);
-    copy_offset += q->len;
-
-    if (copy_offset > HAL_ETHERNET_MTU) {
-      rt_kprintf("send data exceed max len copy_offset %d\n", copy_offset);
-      return -RT_ERROR;
-    }
-  }
-
-  return gmac->ops->send(gmac->priv, copy_offset);
-}
-
 static void inval_buffer_generic(void *buf, int size) {
   unsigned long start = rounddown((unsigned long)buf, 64);
   unsigned long end = roundup((unsigned long)buf + size, 64);
 
   invalidate_dcache_range(start, end);
-}
-
-static struct pbuf *dw_gmac_rx(rt_device_t dev) {
-  gmac_handle_t *gmac = (gmac_handle_t *)dev;
-  struct pbuf *pbuf = RT_NULL;
-  struct gmac_lwip_pbuf *lwip_buf;
-  int rx_index, pkt_len;
-  void *packetp;
-
-  if (!gmac->phy_dev || !gmac->phy_dev->link_status)
-    return NULL;
-
-  if ((pkt_len = gmac->ops->recv(gmac->priv, &packetp)) > 0) {
-    LOG_DBG("gmac rx packet len %d\n", pkt_len);
-    lwip_buf = (void *)memp_malloc_pool(gmac->memp_rx_pool);
-    RT_ASSERT(lwip_buf);
-    {
-      lwip_buf->p.custom_free_function = dw_gmac_pbuf_free;
-      lwip_buf->buf = packetp;
-      lwip_buf->gmacdev = gmac;
-
-      inval_buffer_generic(packetp, pkt_len);
-      pbuf = pbuf_alloced_custom(PBUF_RAW, pkt_len, PBUF_REF, &lwip_buf->p,
-                                 packetp, HAL_ETHERNET_MTU);
-      if (pbuf == RT_NULL)
-        rt_kprintf("%s: failed to alloted %08x\n", gmac->name, pbuf);
-    }
-  }
-
-  return pbuf;
 }
 
 static void get_gmac_addr_from_sharemem(gmac_handle_t *gmac, int index) {
@@ -331,13 +218,13 @@ static void get_gmac_addr_from_sharemem(gmac_handle_t *gmac, int index) {
   }
 }
 
-int rt_hw_gmac_init(void) {
+int rt_hw_gmac_init_internal(void) {
   int i;
   rt_err_t ret = RT_EOK;
   rt_thread_t link_detect;
-
+  
   for (i = (GMAC_START + 1); i < GMAC_CNT; i++) {
-    gmac_handle_t *gmac = &dw_gmac[i];
+    gmac_handle_t *gmac = (gmac_handle_t *)&dw_gmac[i];
 
 #if defined(BSP_USING_EXT_GMAC)
     if (i == GMAC_EXT_IDX) {
@@ -348,38 +235,238 @@ int rt_hw_gmac_init(void) {
 #endif
       eqos_gmac_ops_init(gmac);
 
-    /* Register member functions */
-    gmac->eth.parent.type = RT_Device_Class_NetIf;
-    gmac->eth.parent.init = dw_gmac_init;
-    gmac->eth.parent.open = dw_gmac_open;
-    gmac->eth.parent.close = dw_gmac_close;
-    gmac->eth.parent.read = dw_gmac_read;
-    gmac->eth.parent.write = dw_gmac_write;
-    gmac->eth.parent.control = dw_gmac_control;
-    gmac->eth.parent.user_data = gmac;
-    gmac->eth.eth_rx = dw_gmac_rx;
-    gmac->eth.eth_tx = dw_gmac_tx;
+    if (gmac->ops && gmac->ops->open) {
+        gmac = gmac->ops->open(gmac);
+        if (!gmac) {
+            printf("Failed to open GMAC %d\n", i);
+            continue;
+        }
 
-    /* Initial zero_copy rx pool */
-    memp_init_pool(gmac->memp_rx_pool);
-    eth_device_linkchange(&gmac->eth, RT_FALSE);
+        if (gmac->phy_dev)
+            gmac->phy_dev->phy_detect_start = 1;
+        
+        if (!gmac->pcie_iobase)
+           rt_hw_interrupt_install(gmac->gmac_config.irq, rt_hw_gmac_isr, gmac, gmac->name);
+
+    } else {
+        printf("GMAC %d: no open function available\n", i);
+        continue;
+    }
+
+    /* Create and initialize rt_device structure */
+    rt_device_t dev = rt_malloc(sizeof(struct rt_device));
+    if (!dev) {
+      rt_kprintf("Failed to allocate device structure\n");
+      continue;
+    }
+    
+    /* Initialize device structure */
+    dev->type = RT_Device_Class_Char;
+    dev->init = dw_gmac_init;
+    dev->open = dw_gmac_open;
+    dev->close = dw_gmac_close;
+    dev->read = dw_gmac_read;
+    dev->write = dw_gmac_write;
+    dev->control = dw_gmac_control;
+    dev->user_data = gmac;
+    
+    /* Save to gmac structure */
+    gmac->parent = dev;
 
 #if defined(BSP_USING_EXT_GMAC)
     if (i != GMAC_EXT_IDX)
 #endif
       get_gmac_addr_from_sharemem(gmac, gmac->id);
 
-    /* Register eth device */
-    ret = eth_device_init(&gmac->eth, gmac->name);
+    /* Register as character device instead of network device */
+    ret = rt_device_register(dev, gmac->name, RT_DEVICE_FLAG_RDWR);
     RT_ASSERT(ret == RT_EOK);
   }
-
+  
   link_detect =
       rt_thread_create("link_detect", phy_link_detect, NULL, 4096, 13, 20);
 
-  if (link_detect != RT_NULL)
+  if (link_detect != RT_NULL) {
     rt_thread_startup(link_detect);
+  } else {
+    printf("link_detect thread failed\n");
+  }
 
   return 0;
 }
+
+/**
+ * @brief System-level GMAC initialization function - declared in board.h
+ * @return 0 on success, negative on failure
+ */
+int rt_hw_gmac_init(void) {
+    return rt_hw_gmac_init_internal();
+}
+
+/* New: Pure HAL layer GMAC interface functions */
+
+/**
+ * @brief Send Ethernet data packet
+ * @param gmac_id GMAC device ID (0, 1, 2)
+ * @param data Data buffer
+ * @param len Data length
+ * @return 0 on success, negative on failure
+ */
+int gmac_send_packet(int gmac_id, const void *data, rt_size_t len) {
+    if (gmac_id < 0 || gmac_id >= GMAC_CNT) {
+        return -RT_EINVAL;
+    }
+    
+    gmac_handle_t *gmac = &dw_gmac[gmac_id];
+    if (!gmac->phy_dev || !gmac->phy_dev->link_status) {
+        return -RT_EBUSY;
+    }
+    
+    if (len > HAL_ETHERNET_MTU) {
+        return -RT_EINVAL;
+    }
+    
+    /* Get send descriptor */
+    void *dist;
+    int ret = gmac->ops->check_descriptor(gmac->priv, &dist);
+    if (ret < 0) {
+        return ret;
+    }
+    
+    /* Copy data to DMA buffer */
+    rt_memcpy(dist, data, len);
+    
+    /* Send data */
+    return gmac->ops->send(gmac->priv, len);
+}
+
+/**
+ * @brief Receive Ethernet data packet
+ * @param gmac_id GMAC device ID (0, 1, 2)
+ * @param data Data buffer
+ * @param max_len Maximum receive length
+ * @param timeout Timeout (ms)
+ * @return Success returns received data length, negative on failure
+ */
+int gmac_recv_packet(int gmac_id, void *data, rt_size_t max_len, rt_uint32_t timeout) {
+    if (gmac_id < 0 || gmac_id >= GMAC_CNT) {
+        return -RT_EINVAL;
+    }
+    
+    gmac_handle_t *gmac = &dw_gmac[gmac_id];
+    if (!gmac->phy_dev || !gmac->phy_dev->link_status) {
+        return -RT_EBUSY;
+    }
+    
+            /* Try to receive data */
+    void *packetp;
+    int pkt_len = gmac->ops->recv(gmac->priv, &packetp);
+    
+    if (pkt_len > 0 && pkt_len <= max_len) {
+                    /* Copy data to user buffer */
+        rt_memcpy(data, packetp, pkt_len);
+        
+                    /* Free data packet */
+        gmac->ops->free_pkt(gmac->priv, packetp);
+        
+        return pkt_len;
+    }
+    
+    return -RT_ERROR;
+}
+
+/**
+ * @brief Get GMAC link status
+ * @param gmac_id GMAC device ID (0, 1, 2)
+ * @return 1 for connected, 0 for disconnected
+ */
+int gmac_get_link_status(int gmac_id) {
+    if (gmac_id < 0 || gmac_id >= GMAC_CNT) {
+        return 0;
+    }
+    
+    gmac_handle_t *gmac = &dw_gmac[gmac_id];
+    
+
+    
+    return (gmac->phy_dev && gmac->phy_dev->link_status) ? 1 : 0;
+}
+
+/**
+ * @brief Get GMAC MAC address
+ * @param gmac_id GMAC device ID (0, 1)
+ * @param mac_addr MAC address buffer (6 bytes)
+ * @return 0 on success, negative on failure
+ */
+int gmac_get_mac_address(int gmac_id, rt_uint8_t *mac_addr) {
+    if (gmac_id < 0 || gmac_id >= GMAC_CNT || !mac_addr) {
+        return -RT_EINVAL;
+    }
+    
+    rt_memcpy(mac_addr, dw_gmac[gmac_id].gmac_config.enetaddr, 6);
+    return 0;
+}
+
+/**
+ * @brief Set GMAC MAC address
+ * @param gmac_id GMAC device ID (0, 1)
+ * @param mac_addr MAC address buffer (6 bytes)
+ * @return 0 on success, negative on failure
+ */
+int gmac_set_mac_address(int gmac_id, const rt_uint8_t *mac_addr) {
+    if (gmac_id < 0 || gmac_id >= GMAC_CNT || !mac_addr) {
+        return -RT_EINVAL;
+    }
+    
+    gmac_handle_t *gmac = &dw_gmac[gmac_id];
+    if (gmac->ops && gmac->ops->open) {
+        /* If device is opened, use HAL layer interface to set MAC address */
+        return gmac_set_macaddr(gmac, mac_addr);
+    } else {
+        /* If device is not opened, set directly */
+        rt_memcpy(gmac->gmac_config.enetaddr, mac_addr, 6);
+        return 0;
+    }
+}
+
+/**
+ * @brief Wait for GMAC link to be connected
+ * @param gmac_id GMAC device ID (0, 1)
+ * @param timeout Timeout (ms)
+ * @return 0 on success, negative on failure
+ */
+int gmac_wait_link_up(int gmac_id, rt_uint32_t timeout) {
+    if (gmac_id < 0 || gmac_id >= GMAC_CNT) {
+        return -RT_EINVAL;
+    }
+    
+    gmac_handle_t *gmac = &dw_gmac[gmac_id];
+    rt_uint32_t start_time = rt_tick_get();
+    
+    while (!gmac->phy_dev || !gmac->phy_dev->link_status) {
+        if (timeout != RT_WAITING_FOREVER) {
+            if ((rt_tick_get() - start_time) * (1000 / RT_TICK_PER_SECOND) > timeout) {
+                return -RT_ETIMEOUT;
+            }
+        }
+        rt_thread_mdelay(10); /* Check every 10ms */
+    }
+    
+    return 0;
+}
+
+/**
+ * @brief Check if GMAC is ready
+ * @param gmac_id GMAC device ID (0, 1, 2)
+ * @return 1 for ready, 0 for not ready
+ */
+int gmac_is_ready(int gmac_id) {
+    if (gmac_id < 0 || gmac_id >= GMAC_CNT) {
+        return 0;
+    }
+    
+    gmac_handle_t *gmac = &dw_gmac[gmac_id];
+    return (gmac->phy_dev && gmac->phy_dev->link_status && gmac->ops) ? 1 : 0;
+}
+
 #endif /* HAL_GMAC_ENABLED */

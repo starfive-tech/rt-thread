@@ -13,7 +13,8 @@
 extern "C" {
 #endif /* __cplusplus */
 
-#include <netif/ethernetif.h>
+// 移除lwip依赖，定义基本的设备结构体
+#include <rtdevice.h>
 
 typedef enum gmac_phy_speed{
     GMAC_PHY_SPEED_10M      = 0,
@@ -25,7 +26,6 @@ typedef enum gmac_phy_duplex {
     GMAC_PHY_HALF_DUPLEX     = 0,
     GMAC_PHY_FULL_DUPLEX     = 1,
 } gmac_phy_duplex_t;
-
 
 struct phy_dts_config {
     char rgmii_sw_dr_2;
@@ -83,12 +83,12 @@ struct gmac_config {
     unsigned char duplex;
 };
 
+// 重新定义gmac_handle_t，移除eth_device依赖
 typedef struct gmac_handle {
-    struct eth_device eth;
+    rt_device_t parent;  // 使用rt_device_t替代eth_device
     struct gmac_config gmac_config;
     struct gmac_dev *phy_dev;
     struct phy_dts_config phy_config;
-    const struct memp_desc *memp_rx_pool;
     struct gmac_ops *ops;
     void *base;
     void *priv;
@@ -116,7 +116,7 @@ int gmac_phy_init(gmac_handle_t *handle);
 int genric_gmac_phy_init(gmac_handle_t * handle);
 void gmac_link_change(gmac_handle_t *dev,int up);
 int generic_dev_deinit(struct gmac_dev *dev);
-
+int gmac_set_macaddr(gmac_handle_t *gmac, const uint8_t *mac_id);
 void eqos_gmac_ops_init(gmac_handle_t *handle);
 int rtl_gmac_ops_init(gmac_handle_t *handle);
 

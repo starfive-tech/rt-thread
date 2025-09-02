@@ -724,6 +724,7 @@ void jh7110_driver_init(void)
 	rt_hw_pcie_init();
 #endif
 #if defined(BSP_USING_GMAC)
+	hal_printf("rt_hw_gmac_init\n");
 	rt_hw_gmac_init();
 #endif
 #if defined(BSP_USING_CAN)

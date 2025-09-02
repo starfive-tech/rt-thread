@@ -343,9 +343,9 @@ void soem_init_thread_entry(void* parameter)
 {
     while (1)
     {
-        struct eth_device* gmac = (struct eth_device*)&dw_gmac[0].eth;
+        int link_status = gmac_get_link_status(0);
 
-        if (!gmac->link_status)
+        if (!link_status)
         {
             printf("no_link.\n");
         }
