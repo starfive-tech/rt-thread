@@ -15,13 +15,13 @@
 #define TIMER_US_TO_COUNT(usec)	(usec * (TIMER_CLK/1000000))
 
 #ifndef TIM_DEV_INFO_CONFIG
-#define TIM_DEV_INFO_CONFIG		\
-	{				\
-		.maxfreq = 24000000,	\
-		.minfreq = 4000000,	\
-		.maxcnt = 0xFFFFFFFF,	\
-		.cntmode = HWTIMER_CNTMODE_DW, \
-	}
+#define	TIM_DEV_INFO_CONFIG				\
+    {									\
+		.maxfreq = 24000000,			\
+		.minfreq = 24000000,			\
+		.maxcnt = 0xFFFFFFFF,			\
+		.cntmode = HWTIMER_CNTMODE_UP,	\
+    }
 #endif /* TIM_DEV_INFO_CONFIG */
 
 static struct stf_timer timer0;
@@ -35,16 +35,14 @@ static void test_timer_callback(void *arg)
 	g_test_int_wait -= 1;
 }
 
-static void timer_init(struct rt_hwtimer_device *timer, rt_uint32_t state)
-{
-}
-
 static void timer_irq_handler(int vector, void *param)
 {
 	struct stf_timer *tim = (struct stf_timer *)param;
 
 	if (tim->base->int_status == 0x1) {
-		if (timer_cfg.callback)
+		if (tim->hwtimer0.parent.rx_indicate)
+			tim->hwtimer0.parent.rx_indicate(&tim->hwtimer0.parent, 0);
+		else if (timer_cfg.callback)
 			timer_cfg.callback(timer_cfg.arg);
 	}
 	hal_timer_clear_int_status(tim->base);
@@ -52,46 +50,41 @@ static void timer_irq_handler(int vector, void *param)
 	//rt_kprintf("int status: 0x%x\n", tim->base->int_status);
 }
 
-static rt_err_t timer_start(rt_hwtimer_t *timer, rt_uint32_t t, rt_hwtimer_mode_t opmode)
+static void timer_init(struct rt_hwtimer_device* timer, rt_uint32_t state)
 {
-	rt_uint32_t usec;
-	uint32_t start_count, end_count;
-	struct stf_timer *tim = RT_NULL;
-	int i;
+	struct stf_timer* tim = RT_NULL;
+	tim = (struct stf_timer*)timer->parent.user_data;
 	RT_ASSERT(timer != RT_NULL);
+	rt_hw_interrupt_install(tim->irq, timer_irq_handler, tim, "timer_irq");
+	rt_hw_interrupt_umask(tim->irq);
+}
 
+static rt_err_t timer_start(rt_hwtimer_t* timer, rt_uint32_t t, rt_hwtimer_mode_t opmode)
+{
+	rt_uint32_t count;
+	struct stf_timer* tim = RT_NULL;
+
+	RT_ASSERT(timer != RT_NULL);
 	g_test_int_wait = 5;
-	tim = (struct stf_timer *)timer->parent.user_data;
+	tim = (struct stf_timer*)timer->parent.user_data;
 
-	usec = TIMER_US_TO_COUNT(1000*1000); // 1 second
-
-	timer_cfg.int_en = 1;	//0:interrupt disable 1:interrupt enable
-	timer_cfg.count = usec;
-	timer_cfg.callback = test_timer_callback;
+	timer_cfg.int_en = 1; // 0:interrupt disable 1:interrupt enable
+	timer_cfg.count = t;
+	//timer_cfg.callback = test_timer_callback;
 	if (opmode == HWTIMER_MODE_ONESHOT)
 		timer_cfg.run_mode = RUN_MODE_SINGLE;
 	else
 		timer_cfg.run_mode = RUN_MODE_CONTINUOUS;
 	timer_cfg.arg = NULL;
 
-	/* setup IRQ */
-	rt_hw_interrupt_install(tim->irq, timer_irq_handler, tim, "timer_irq");
-	rt_hw_interrupt_umask(tim->irq);
-	
-
 	hal_timer_set(tim->base, 0, &timer_cfg);
 
-	/* start timer */
+    /* start timer */
 	hal_timer_start(tim->base);
-	start_count = hal_timer_get_val(tim->base);
 
-	while (g_test_int_wait > 0) {
-		end_count = hal_timer_get_val(tim->base);
-	}
-	hal_timer_stop(tim->base, 0);
+	//rt_kprintf("Timer started: count=%d, mode=%s\n", count,
+		//         (opmode == HWTIMER_MODE_ONESHOT) ? "ONESHOT" : "PERIOD");
 
-	//rt_kprintf("start: %d, end: %d\n\n", start_count, end_count);
-	
 	return RT_EOK;
 }
 
