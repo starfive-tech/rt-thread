@@ -12,22 +12,26 @@
 
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
+#include <stdlib.h> 
 
 #include <math.h>
 #include <string.h>
 
 #include "board.h"
 #include "drv_gmac.h"
+#include "drv_timer.h"
 #include "ethercat.h"
 #include "ethercatmain.h"
 #include "rtdef.h"
 #include <rtdevice.h>
+#include "hal_timer.h"
 
 #define NSEC_PER_SEC 1000000000
 #define EC_TIMEOUTMON 500
+#define TIMER_CLK 24000000UL
 
 #define HWTIMER_DEV_NAME "timer0"
+#define TIMER_US_TO_COUNT(usec) (usec * (TIMER_CLK / 1000000))
 
 static rt_thread_t ethercat_init_thread = RT_NULL;
 rt_atomic_t init_stage = 0; // 原子类型 初始化阶段
@@ -36,7 +40,17 @@ rt_atomic_t op_state = 0;   // 原子类型 op状态
 static rt_err_t timeout_cb(rt_device_t dev, rt_size_t size)
 {
 	int64_t off_time = ethercat_timer();
-	return 0;
+    uint32_t usec = TIMER_US_TO_COUNT(1000 + off_time / 1000); // 1 ms + 偏移时间
+    rt_hwtimerval_t timeout_s;
+
+    timeout_s.sec = 0;          /* 秒 */
+    timeout_s.usec = usec;     /* 微秒 */
+	if (rt_device_write(dev, 0, &timeout_s, sizeof(timeout_s)) != sizeof(timeout_s)) {
+		rt_kprintf("set timeout value failed\n");
+		return RT_ERROR;
+	}
+
+	return RT_EOK;
 }
 
 // 写入值
@@ -280,7 +294,7 @@ void ect_init(void)
     for (slc = 1; slc <= ec_slavecount; slc++)
     {
         ec_dcsync0(slc, FALSE, 1000 * 1000,
-                   1000 * 1000 * 0.3); // 1000us转纳秒，同步偏移采用0.3倍同步周期
+                   1000 * 1000 * 0.5); // 1000us转纳秒，同步偏移采用0.3倍同步周期
     }
 
     ec_configdc();
@@ -288,7 +302,7 @@ void ect_init(void)
     for (slc = 1; slc <= ec_slavecount; slc++)
     {
         ec_dcsync0(slc, TRUE, 1000 * 1000,
-                   1000 * 1000 * 0.3); // 1000us转纳秒，同步偏移采用0.3倍同步周期
+                   1000 * 1000 * 0.5); // 1000us转纳秒，同步偏移采用0.3倍同步周期
     }
 
     ec_config_map(&IOmap);
