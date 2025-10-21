@@ -2,7 +2,6 @@
 #include <rthw.h>
 #include <rtthread.h>
 #include <rtdevice.h>
-#include <riscv_io.h>
 
 #include "drv_uart.h"
 #include "encoding.h"
@@ -354,118 +353,6 @@ void pwm_set_pinctrl(void)
 {
 	hal_set_gpiomux(PWM_CHANNEL0_PIN, GPI_NONE,
 			GPOUT_SYS_PWM_CHANNEL0, GPOEN_SYS_PWM0_CHANNEL0);
-}
-#endif
-
-#if defined(BSP_USING_SDIO0)
-#define SDIO0_RESET_PIN		62
-#define GPOUT_SYS_SDIO0_RST	19
-
-void sdio0_set_pinctrl(void)
-{
-	const int mmc_pins = 10;
-	int i, data_pin = 64;
-
-	hal_set_gpiomux(SDIO0_RESET_PIN, GPI_NONE,
-			GPOUT_SYS_SDIO0_RST, GPOEN_ENABLE);
-	hal_gpio_set_pull(SDIO0_RESET_PIN, GPIO_PULL_UP);
-	hal_gpio_set_drive_level(SDIO0_RESET_PIN, GPIO_DRIVING_LEVEL3);
-	hal_gpio_input_disable(SDIO0_RESET_PIN);
-	hal_gpio_set_schmitt(SDIO0_RESET_PIN, 0);
-	hal_gpio_slew_rate_enable(SDIO0_RESET_PIN, 0);
-
-	for (i = 0; i < mmc_pins; i++) {
-		hal_gpio_set_pull(data_pin+i, GPIO_PULL_UP);
-		hal_gpio_set_drive_level(data_pin+i, GPIO_DRIVING_LEVEL3);
-		hal_gpio_input_enable(data_pin+i);
-	}
-}
-#endif
-
-#if defined(BSP_USING_SDIO1)
-#define SDIO1_CMD_PIN		9
-#define SDIO1_CLK_PIN		10
-
-#define GPOUT_SYS_SDIO1_CLK	55
-#define GPI_SYS_SDIO1_CMD	44
-#define GPOUT_SYS_SDIO1_CMD	57
-#define GPOEN_SYS_SDIO1_CMD	19
-
-#define SDIO1_DATA0_PIN		11
-#define GPI_SYS_SDIO1_DATA0	45
-#define GPOUT_SYS_SDIO1_DATA0	58
-#define GPOEN_SYS_SDIO1_DATA0	20
-
-#define SDIO1_DATA1_PIN		12
-#define GPI_SYS_SDIO1_DATA1	46
-#define GPOUT_SYS_SDIO1_DATA1	59
-#define GPOEN_SYS_SDIO1_DATA1	21
-
-#define SDIO1_DATA2_PIN		7
-#define GPI_SYS_SDIO1_DATA2	47
-#define GPOUT_SYS_SDIO1_DATA2	60
-#define GPOEN_SYS_SDIO1_DATA2	22
-
-#define SDIO1_DATA3_PIN		8
-#define GPI_SYS_SDIO1_DATA3	48
-#define GPOUT_SYS_SDIO1_DATA3	61
-#define GPOEN_SYS_SDIO1_DATA3	23
-
-void sdio1_set_pinctrl(void)
-{
-	/* setting CMD_PIN */
-	hal_set_gpiomux(SDIO1_CMD_PIN, GPI_SYS_SDIO1_CMD,
-			GPOUT_SYS_SDIO1_CMD, GPOEN_SYS_SDIO1_CMD);
-	hal_gpio_set_pull(SDIO1_CMD_PIN, GPIO_PULL_UP);
-	hal_gpio_set_drive_level(SDIO1_CMD_PIN, GPIO_DRIVING_LEVEL3);
-	hal_gpio_set_schmitt(SDIO1_CMD_PIN, 1);
-	//rt_kprintf("gpio9 value: 0x%x\n", sys_readl(0x13040144));
-
-	/* setting CLK_PIN */
-	hal_set_gpiomux(SDIO1_CLK_PIN, GPI_NONE,
-			GPOUT_SYS_SDIO1_CLK, GPOEN_ENABLE);
-	hal_gpio_set_pull(SDIO1_CLK_PIN, GPIO_PULL_UP);
-	hal_gpio_set_drive_level(SDIO1_CLK_PIN, GPIO_DRIVING_LEVEL3);
-	hal_gpio_input_disable(SDIO1_CLK_PIN);
-	hal_gpio_set_schmitt(SDIO1_CLK_PIN, 0);
-	hal_gpio_slew_rate_enable(SDIO1_CLK_PIN, 0);
-	//rt_kprintf("gpio10 value: 0x%x\n", sys_readl(0x13040148));
-
-	/* setting DATA0_PIN */
-	hal_set_gpiomux(SDIO1_DATA0_PIN, GPI_SYS_SDIO1_DATA0,
-			GPOUT_SYS_SDIO1_DATA0, GPOEN_SYS_SDIO1_DATA0);
-	hal_gpio_set_pull(SDIO1_DATA0_PIN, GPIO_PULL_UP);
-	hal_gpio_set_drive_level(SDIO1_DATA0_PIN, GPIO_DRIVING_LEVEL3);
-	hal_gpio_input_enable(SDIO1_DATA0_PIN);
-	hal_gpio_set_schmitt(SDIO1_DATA0_PIN, 1);
-	//rt_kprintf("gpio11 value: 0x%x\n", sys_readl(0x1304014c));
-
-	/* setting DATA1_PIN */
-	hal_set_gpiomux(SDIO1_DATA1_PIN, GPI_SYS_SDIO1_DATA1,
-			GPOUT_SYS_SDIO1_DATA1, GPOEN_SYS_SDIO1_DATA1);
-	hal_gpio_set_pull(SDIO1_DATA1_PIN, GPIO_PULL_UP);
-	hal_gpio_set_drive_level(SDIO1_DATA1_PIN, GPIO_DRIVING_LEVEL3);
-	hal_gpio_input_enable(SDIO1_DATA1_PIN);
-	hal_gpio_set_schmitt(SDIO1_DATA1_PIN, 1);
-	//rt_kprintf("gpio12 value: 0x%x\n", sys_readl(0x13040150));
-
-	/* setting DATA2_PIN */
-	hal_set_gpiomux(SDIO1_DATA2_PIN, GPI_SYS_SDIO1_DATA2,
-			GPOUT_SYS_SDIO1_DATA2, GPOEN_SYS_SDIO1_DATA2);
-	hal_gpio_set_pull(SDIO1_DATA2_PIN, GPIO_PULL_UP);
-	hal_gpio_set_drive_level(SDIO1_DATA2_PIN, GPIO_DRIVING_LEVEL3);
-	hal_gpio_input_enable(SDIO1_DATA2_PIN);
-	hal_gpio_set_schmitt(SDIO1_DATA2_PIN, 1);
-	//rt_kprintf("gpio7 value: 0x%x\n", sys_readl(0x1304013c));
-
-	/* setting DATA3_PIN */
-	hal_set_gpiomux(SDIO1_DATA3_PIN, GPI_SYS_SDIO1_DATA3,
-			GPOUT_SYS_SDIO1_DATA3, GPOEN_SYS_SDIO1_DATA3);
-	hal_gpio_set_pull(SDIO1_DATA3_PIN, GPIO_PULL_UP);
-	hal_gpio_set_drive_level(SDIO1_DATA3_PIN, GPIO_DRIVING_LEVEL3);
-	hal_gpio_input_enable(SDIO1_DATA3_PIN);
-	hal_gpio_set_schmitt(SDIO1_DATA3_PIN, 1);
-	//rt_kprintf("gpio8 value: 0x%x\n", sys_readl(0x13040140));
 }
 #endif
 

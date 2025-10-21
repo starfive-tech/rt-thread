@@ -47,9 +47,6 @@
 #include "drv_tempsensor.h"
 #endif
 #include "drv_trng.h"
-#if defined(BSP_USING_SDIO)
-#include "drv_sdmmc.h"
-#endif
 
 unsigned long sys_crg_base;
 unsigned long sys_syscon_base;
@@ -202,37 +199,6 @@ unsigned long jh7110_pll_get_rate(int index)
         return rate;
 }
 
-static unsigned long sys_pll2_freq(unsigned long refclk)
-{
-	uint32_t tmp;
-	const uint32_t dacpd = (sys_readl(sys_syscon_base + 0x2c) & 0x8000) >> 0xf;
-	const uint32_t dsmpd = (sys_readl(sys_syscon_base + 0x2c) & 0x10000) >> 0x10;
-	const uint32_t NI = (sys_readl(sys_syscon_base + 0x2c) & 0x1FFE0000) >> 0x11;
-	const uint32_t M = (sys_readl(sys_syscon_base + 0x34) & 0x3f);
-
-	tmp = (sys_readl(sys_syscon_base + 0x30) & 0x30000000) >> 0x1c;
-	const uint32_t Q1 = 1 << tmp;
-
-	tmp = (sys_readl(sys_syscon_base + 0x30) & 0xC0000000) >> 0x1e;
-	const uint32_t Q2 = 1 << tmp;
-
-	if (dacpd == 1 && dsmpd == 1) {
-        	//Integer Multiple Mode
-		const unsigned long Fvco = M ? refclk * NI / M : 0;
-		const unsigned long Fclko1 = Fvco / Q1;
-		return Fclko1;
-	} else if (dacpd == 0 && dsmpd == 0) {
-		//Fraction Multiple Mode
-		const double NF = (double)(sys_readl(sys_syscon_base + 0x30) & 0xFFFFFF) / (1<<24);
-		const unsigned long Fvco = M ? (unsigned long)((double)refclk * ((double)NI + NF) / M + 0.5f) : 0;
-		const unsigned long Fclko1 = Fvco / Q1;
-		return Fclko1;
-	} else {
-		//invalid
-		return 0;
-	}
-}
-
 unsigned long get_bus_root_rate(void)
 {
 	unsigned long rate = jh7110_pll_get_rate(2);
@@ -248,7 +214,6 @@ unsigned long get_axi_cfg_rate(void)
 	rt_uint32_t div;
 
 	div = sys_readl(sys_crg_base + AXI_CFG) & GENMASK(23, 0);
-	//hal_printf(">>>>>>>>>>bus_root_rate: %d, div=%d\n", rate, div);
 	return rate / div;
 }
 
@@ -267,40 +232,6 @@ unsigned long get_peri_root_rate(void)
 	int div;
 
 	div = sys_readl(sys_crg_base + PERI_ROOT) & GENMASK(23, 0);
-	return rate / div;
-}
-
-unsigned long get_sdio0_clk(void)
-{
-	unsigned long rate = get_axi_cfg_rate();
-	rt_uint32_t div, tmp;
-
-	tmp = sys_readl(sys_crg_base + CLK_SDIO0_SDCARD);
-	tmp &= ~0xf;
-	tmp |= 4;
-	sys_writel(tmp, sys_crg_base + CLK_SDIO0_SDCARD);
-
-	div = sys_readl(sys_crg_base + CLK_SDIO0_SDCARD) & 0xf;
-	return rate / div;
-}
-
-unsigned long get_sdio1_clk(void)
-{
-	//unsigned long rate = get_axi_cfg_rate();
-	rt_uint32_t div, tmp;
-
-	unsigned long rate = sys_pll2_freq(JH7110_PLL_OSC_RATE);
-	div = sys_readl(sys_crg_base + AXI_CFG) & GENMASK(23, 0);
-	//hal_printf(">>>>>>>>>>bus_root_rate: %d, div=%d\n", rate, div);
-	rate = rate / div;
-
-	tmp = sys_readl(sys_crg_base + CLK_SDIO1_SDCARD);
-	tmp &= ~0xf;
-	tmp |= 4;
-	sys_writel(tmp, sys_crg_base + CLK_SDIO1_SDCARD);
-
-	div = sys_readl(sys_crg_base + CLK_SDIO1_SDCARD) & 0xf;
-	hal_printf("sdio1: rate=%d, div=%d\n", rate, div);
 	return rate / div;
 }
 
@@ -479,11 +410,13 @@ void spi_plat_init(struct starfive_spi *spi)
 
 		sys_setbits(sys_crg_base + CLK_SPI0_APB, BIT(31));
 		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET2, BIT(5), 0);
+		//hal_printf("enable spi0...\n");
 	} else if (spi->spi_handle.index == 1) {
 		spi->spi_handle.base = (void *)0x10070000;
 
 		sys_setbits(sys_crg_base + CLK_SPI1_APB, BIT(31));
 		sys_clrsetbits(sys_crg_base + SYS_CRG_RESET2, BIT(6), 0);
+		//hal_printf("enable spi1...\n");
 	}
 }
 #endif
@@ -590,61 +523,6 @@ void rtc_plat_init(struct stf_rtc *rtc)
 	sys_clrsetbits(aon_crg_base + AON_CRG_RESET0, RTC_RST_OSC32K_MASK, 0);
 	sys_clrsetbits(aon_crg_base + AON_CRG_RESET0, RTC_RST_CAL_MASK, 0);
 	sys_clrsetbits(aon_crg_base + AON_CRG_RESET0, RTC_RST_APB_MASK, 0);
-}
-#endif
-
-#if defined(BSP_USING_SDIO)
-#define PMU_DOMAIN_PMIC_VDD1833_SD0_18		BIT(22)
-
-void sdio_plat_init(struct dwmci_host *host)
-{
-	sys_setbits(sys_crg_base + CLK_AHB0_CTRL, BIT(31));
-
-	/* init sdcard or emmc io voltage as 3.3v */
-	//pmu_pmic_turn_off(PMU_DOMAIN_PMIC_VDD1833_SD0_18);
-
-#ifdef BSP_USING_SDIO0
-	host->ioaddr = (void *)0x16010000;
-	host->irq_num = 74;
-	host->buswidth = 8;
-	host->fifo_mode = 1;
-	host->timing_ctrl_id = TIMING_CTRL_EMMC;
-	host->mmc_cfg.f_min = 400000;
-	host->mmc_cfg.f_max = 100000000;
-	host->mmc_cfg.voltages = MMC_VDD_165_195;
-	host->bus_hz = get_sdio0_clk(); 
-	//hal_printf("sdio0 bus_hz: %d\n", host->bus_hz);
-
-	/* setting clock */
-	sys_setbits(sys_crg_base + CLK_SDIO0_AHB, BIT(31));
-	sys_setbits(sys_crg_base + CLK_SDIO0_SDCARD, BIT(31));
-	/* setting reset */
-	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET2, BIT(0), 0);
-
-	sdio0_set_pinctrl();
-#endif
-
-#ifdef BSP_USING_SDIO1
-	host->ioaddr = (void *)0x16020000;
-	host->irq_num = 75;
-	host->buswidth = 4;
-	host->fifo_mode = 1;
-	host->timing_ctrl_id = TIMING_CTRL_SD;
-	host->mmc_cfg.f_min = 400000;
-	host->mmc_cfg.f_max = 100000000;
-	host->mmc_cfg.b_max = CONFIG_SYS_MMC_MAX_BLK_COUNT;
-	host->mmc_cfg.voltages = MMC_VDD_32_33 | MMC_VDD_33_34;
-	host->bus_hz = get_sdio1_clk(); 
-	//hal_printf("sdio1 bus_hz: %d\n", host->bus_hz);
-
-	/* setting clock */
-	sys_setbits(sys_crg_base + CLK_SDIO1_AHB, BIT(31));
-	sys_setbits(sys_crg_base + CLK_SDIO1_SDCARD, BIT(31));
-	/* setting reset */
-	sys_clrsetbits(sys_crg_base + SYS_CRG_RESET2, BIT(1), 0);
-
-	sdio1_set_pinctrl();
-#endif
 }
 #endif
 
@@ -842,11 +720,6 @@ void jh7110_driver_init(void)
 
 	jh7110_env_init();
 	rt_hw_gpio_init();
-
-#if defined(BSP_USING_SDIO)
-	rt_hw_sdmmc_init();
-#endif
-
 #if defined(BSP_USING_PCIE)
 	rt_hw_pcie_init();
 #endif

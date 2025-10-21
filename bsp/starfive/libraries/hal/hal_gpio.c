@@ -12,12 +12,11 @@
 #include <string.h>
 #include <riscv_io.h>
 
-#include "board.h"
 #include "hal_soc.h"
 #include "hal_io.h"
 #include "hal_gpio.h"
 
-//#define BIT(n)			(1 << (n % 32))
+#define BIT(n)			(1 << (n % 32))
 
 #define GENERAL_MASK		(0xff)
 
@@ -54,7 +53,6 @@ static struct gpio_irq *get_gpio_instance(int i)
 	return &gpio_irq[i];
 }
 
-/*
 static unsigned long get_iomux_base(void)
 {
 	unsigned long sys_iomux_base;
@@ -62,7 +60,6 @@ static unsigned long get_iomux_base(void)
 	sys_iomux_base = SYS_IOMUX_BASE;
 	return sys_iomux_base;
 }
-*/
 
 static int jh7110_sys_get_padcfg_base(unsigned int pin)
 {
@@ -262,45 +259,9 @@ void hal_gpio_set_pull(int gpio, gpio_pull_status_t pull)
 	jh7110_padcfg_rmw(gpio, mask, value);
 }
 
-void hal_gpio_input_enable(int gpio)
-{
-	jh7110_padcfg_rmw(gpio, JH7110_PADCFG_IE, JH7110_PADCFG_IE);
-}
-
-void hal_gpio_input_disable(int gpio)
-{
-	jh7110_padcfg_rmw(gpio, JH7110_PADCFG_IE, 0);
-}
-
-void hal_gpio_set_schmitt(int gpio, int enable)
-{
-	uint16_t mask, value = 0;
-
-	mask = JH7110_PADCFG_SMT;
-	value &= ~JH7110_PADCFG_SMT;
-
-	if (enable)
-		value |= JH7110_PADCFG_SMT;
-
-	jh7110_padcfg_rmw(gpio, mask, value);
-}
-
-void hal_gpio_slew_rate_enable(int gpio, int enable)
-{
-	if (enable)
-		jh7110_padcfg_rmw(gpio, JH7110_PADCFG_SLEW, JH7110_PADCFG_SLEW);
-	else
-		jh7110_padcfg_rmw(gpio, JH7110_PADCFG_SLEW, 0);
-}
-
 int hal_gpio_set_drive_level(int gpio, gpio_driving_level_t level)
 {
 	int ret = 0;
-	uint16_t mask, value = 0;
-
-	mask = JH7110_PADCFG_DS_MASK;
-	value |= (level << 1);
-	jh7110_padcfg_rmw(gpio, mask, value);
 
 	return ret;
 }

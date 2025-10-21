@@ -254,7 +254,7 @@ static rt_err_t mmcsd_app_cmd(struct rt_mmcsd_host *host,
     rt_err_t err;
     struct rt_mmcsd_cmd cmd = {0};
 
-    cmd.cmd_code = APP_CMD;	//CMD55
+    cmd.cmd_code = APP_CMD;
 
     if (card)
     {
@@ -299,7 +299,6 @@ rt_err_t mmcsd_send_app_cmd(struct rt_mmcsd_host *host,
         rt_memset(&req, 0, sizeof(struct rt_mmcsd_req));
 
         err = mmcsd_app_cmd(host, card);
-	//LOG_W("send CMD55 err=%d\n", err);
         if (err)
         {
             /* no point in retrying; no APP commands allowed */
@@ -319,11 +318,10 @@ rt_err_t mmcsd_send_app_cmd(struct rt_mmcsd_host *host,
         //cmd->data = NULL;
 
         mmcsd_send_request(host, &req);
+
         err = cmd->err;
-	//LOG_W("send CMD%d err=%d\n", cmd->cmd_code, err);
-        if (!cmd->err)	//walker
+        if (!cmd->err)
             break;
-        rt_thread_delay(1); //delay 1ms
 
         /* no point in retrying illegal APP commands */
         if (controller_is_spi(host))
@@ -343,7 +341,7 @@ rt_err_t mmcsd_app_set_bus_width(struct rt_mmcsd_card *card, rt_int32_t width)
 
     rt_memset(&cmd, 0, sizeof(struct rt_mmcsd_cmd));
 
-    cmd.cmd_code = SD_APP_SET_BUS_WIDTH;	//CMD6
+    cmd.cmd_code = SD_APP_SET_BUS_WIDTH;
     cmd.flags = RESP_R1 | CMD_AC;
 
     switch (width)
@@ -375,7 +373,7 @@ rt_err_t mmcsd_send_app_op_cond(struct rt_mmcsd_host *host,
 
     rt_memset(&cmd, 0, sizeof(struct rt_mmcsd_cmd));
 
-    cmd.cmd_code = SD_APP_OP_COND;	//CMD41
+    cmd.cmd_code = SD_APP_OP_COND;
     if (controller_is_spi(host))
         cmd.arg = ocr & (1 << 30); /* SPI only defines one bit */
     else
@@ -513,22 +511,6 @@ rt_int32_t mmcsd_get_scr(struct rt_mmcsd_card *card, rt_uint32_t *scr)
     return 0;
 }
 
-static void print_mmcinfo(struct rt_mmcsd_host *host)
-{
-	LOG_I("Device: %s", host->name);
-	LOG_I("Manufacturer ID: %x", host->card->resp_cid[0] >> 24);
-	LOG_I("OEM: %x", (host->card->resp_cid[0] >> 8) & 0xffff);
-	LOG_I("Card Name: %c%c%c%c%c", host->card->resp_cid[0] & 0xff,
-			host->card->resp_cid[1] >> 24,
-			(host->card->resp_cid[1] >> 16) & 0xff,
-			(host->card->resp_cid[1] >> 8) & 0xff,
-			host->card->resp_cid[1] & 0xff);
-	LOG_I("Max Transfer Rate: %d", host->card->max_data_rate);
-	LOG_I("Capacity: %d KB", host->card->card_capacity);
-	LOG_I("SD Version: %d", host->card->scr.sd_version);
-	LOG_I("Bus Width: %d", host->card->scr.sd_bus_widths & SD_SCR_BUS_WIDTH_4);
-
-}
 
 static rt_int32_t mmcsd_sd_init_card(struct rt_mmcsd_host *host,
                                      rt_uint32_t           ocr)
@@ -537,7 +519,6 @@ static rt_int32_t mmcsd_sd_init_card(struct rt_mmcsd_host *host,
     rt_int32_t err;
     rt_uint32_t resp[4];
     rt_uint32_t max_data_rate;
-    rt_int32_t i;
 
     mmcsd_go_idle(host);
 
@@ -547,16 +528,9 @@ static rt_int32_t mmcsd_sd_init_card(struct rt_mmcsd_host *host,
      * of the ocr to indicate that we can handle
      * block-addressed SDHC cards.
      */
-    for (i = 0; i < 5; i++) {
-    	err = mmcsd_send_if_cond(host, ocr);
-    	//LOG_W(">>>>>>>>>mmcsd_send_if_cond: err=%d\n", err);
-    	rt_thread_mdelay(1);
-    	if (!err) {
-            ocr |= 1 << 30;
-            //ocr |= (1 << 24);
-	    break; 
-	}
-    }
+    err = mmcsd_send_if_cond(host, ocr);
+    if (!err)
+        ocr |= 1 << 30;
 
     err = mmcsd_send_app_op_cond(host, ocr, RT_NULL);
     if (err)
@@ -657,9 +631,6 @@ static rt_int32_t mmcsd_sd_init_card(struct rt_mmcsd_host *host,
 
     host->card = card;
 
-    // added by walker
-    print_mmcinfo(host);
-
     return 0;
 
 err1:
@@ -688,8 +659,6 @@ rt_int32_t init_sd(struct rt_mmcsd_host *host, rt_uint32_t ocr)
             goto _err;
     }
 
-    //LOG_W("Starting point for SD card init. ocr=0x%x\n", ocr);
-
     if (ocr & VDD_165_195)
     {
         LOG_I(" SD card claims to support the "
@@ -699,7 +668,6 @@ rt_int32_t init_sd(struct rt_mmcsd_host *host, rt_uint32_t ocr)
     }
 
     current_ocr = mmcsd_select_voltage(host, ocr);
-    //LOG_W("init_sd: current_ocr=0x%x\n", current_ocr);
 
     /*
      * Can we support the voltage(s) of the card(s)?
@@ -733,7 +701,7 @@ remove_card:
     host->card = RT_NULL;
 _err:
 
-    LOG_E("init SD card failed!");
+    LOG_D("init SD card failed!");
 
     return err;
 }

@@ -21,7 +21,4 @@ if GetDepend('BSP_USING_PCIE'):
 if GetDepend('BSP_USING_CAN'):
 	objs = objs + SConscript(os.path.join('can', 'SConscript'))
 
-if GetDepend('BSP_USING_SDIO'):
-	objs = objs + SConscript(os.path.join('sdmmc', 'SConscript'))
-
 Return('objs')

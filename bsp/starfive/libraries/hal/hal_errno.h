@@ -29,8 +29,8 @@
 #define ENOTSUPP	524     /* Operation is not supported */
 #endif
 
-#ifndef ETIMEOUT
-#define ETIMEOUT	110
+#ifndef ETIMEDOUT
+#define ETIMEDOUT	110
 #endif
 
 #endif /* __HAL_ERRNO_H__ */
