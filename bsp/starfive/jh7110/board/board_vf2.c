@@ -62,6 +62,7 @@ static struct uart_pin uart_pins_array[] = {
 };
 
 static struct uart_8250_data uart_config[] = {
+#ifdef RTOS2
 	{ /* uart1 is used for testing */
 		.hw_base = 0x10010000,
 		.remap_base = (void *)0x10010000,
@@ -71,9 +72,10 @@ static struct uart_8250_data uart_config[] = {
 		.uart8250_reg_width = 4,
 		.uart8250_reg_shift = 2,
 		.index = 1,
-		.is_console = 0,
-		.pinctrl = 1,
+		.is_console = 1, //use as console
+		.pinctrl = 0,
 	},
+#else
 	{/* uart2 */
 		.hw_base = 0x10020000,
 		.remap_base = (void *)0x10020000,
@@ -86,6 +88,7 @@ static struct uart_8250_data uart_config[] = {
 		.is_console = 1,	//use as console
 		.pinctrl = 0,
 	},
+#endif
 	{/* uart3 */
 		.hw_base = 0x12000000,
 		.remap_base = (void *)0x12000000,
@@ -358,12 +361,20 @@ void pwm_set_pinctrl(void)
 
 void *get_rpmsg_sharemem_base()
 {
+#ifdef RTOS2
+	return (void *)0x72000000;
+#else
 	return (void *)0x6e400000;
+#endif
 }
 
 unsigned long get_heap_base(void)
 {
+#ifdef RTOS2
+	return 0x71000000;
+#else
 	return 0x6f000000;
+#endif
 }
 
 unsigned long get_heap_size(void)
@@ -374,12 +385,20 @@ unsigned long get_heap_size(void)
 #ifdef BSP_USING_RPMSG_LITE
 void *get_rpmsg_mbox_base()
 {
+#ifdef RTOS2
+	return (void *)0x6e402800;
+#else
 	return (void *)0x6e402000;
+#endif
 }
 
 void *get_rpmsg_base(void)
 {
+#ifdef RTOS2
+	return (void *)0x72000000;
+#else
 	return (void *)0x6e404000;
+#endif
 }
 #endif
 

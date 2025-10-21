@@ -17,10 +17,15 @@
 
 /* CPU0 as master and CPU3 as remote. */
 #define MASTER_ID   ((uint32_t)1)
+#ifdef RTOS2
+#define REMOTE_ID_3 ((uint32_t)3)
+#define RPMSG_RTT_REMOTE_TEST3_EPT_ID 0x3003U
+#else
 #define REMOTE_ID_3 ((uint32_t)4)
 
 /* define endpoint id for test */
 #define RPMSG_RTT_REMOTE_TEST3_EPT_ID 0x4004U
+#endif
 #define RPMSG_RTT_REMOTE_TEST_EPT3_NAME "rpmsg_chrdev"
 
 struct rpmsg_lite_instance* get_rpmsg_lite_instance(int id);

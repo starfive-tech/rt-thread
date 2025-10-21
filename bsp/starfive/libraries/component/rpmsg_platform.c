@@ -115,7 +115,15 @@ void platform_notify(uint32_t vector_id)
 {
    /* todo */
     uint32_t msg = (uint32_t)(vector_id << 16) | 0x1;
-
+#ifdef RTOS2
+    /* Infact, Linux is using 20 bit shifting
+     * Should sync the Linux and RT-Thread implementation!
+     */
+    if (vector_id == 1)
+        msg = (uint32_t)(0x1 << 20) | 0x1;
+    else
+        msg = (uint32_t)(0x1 << 20);
+#endif
     env_lock_mutex(&plat_mutex);
     gen_sw_mbox_sendmsg(vector_id, msg);
     env_unlock_mutex(&plat_mutex);
