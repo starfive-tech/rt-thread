@@ -52,8 +52,9 @@ void jh7110_app_init(void) {
 #ifdef USING_RPMSG_ECHO_TEST
 	rpmsg_test();
 #endif
-
+#ifdef RTOS2
 	open_ethercat_soem();
+#endif
 }
 
 int main(void) {

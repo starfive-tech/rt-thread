@@ -724,8 +724,10 @@ void jh7110_driver_init(void)
 	rt_hw_pcie_init();
 #endif
 #if defined(BSP_USING_GMAC)
+#ifdef RTOS2
 	hal_printf("rt_hw_gmac_init\n");
 	rt_hw_gmac_init();
+#endif
 #endif
 #if defined(BSP_USING_CAN)
 	rt_hw_can_init();
@@ -743,7 +745,9 @@ void jh7110_driver_init(void)
 	rt_hw_pwm_init();
 #endif
 #if defined(BSP_USING_TIMER)
+#ifdef RTOS2
 	rt_hw_timer_init();
+#endif
 #endif
 #if defined(BSP_USING_WDT)
 	rt_hw_wdg_init();
