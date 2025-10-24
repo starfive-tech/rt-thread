@@ -37,6 +37,22 @@ struct ipi_mb_rpmsg ipi_mb;
 
 static struct rt_mutex plat_mutex;
 
+enum data_direction
+{
+    RTOS1_RX = 1,
+    RTOS2_RX = 2,
+    RTOS1_TX = 3,
+    RTOS2_TX = 4,
+};
+
+#ifdef RTOS2
+#define RTOS_TX_FLAG  RTOS2_TX
+#define RTOS_RX_FLAG  RTOS2_RX
+#else
+#define RTOS_TX_FLAG  RTOS1_TX
+#define RTOS_RX_FLAG  RTOS1_RX
+#endif
+
 int rpmsg_handler(unsigned long msg_type)
 {
 	rt_atomic_t *mb_base, msg;
@@ -113,17 +129,9 @@ int32_t platform_deinit_interrupt(uint32_t vector_id)
 
 void platform_notify(uint32_t vector_id)
 {
-   /* todo */
-    uint32_t msg = (uint32_t)(vector_id << 16) | 0x1;
-#ifdef RTOS2
-    /* Infact, Linux is using 20 bit shifting
-     * Should sync the Linux and RT-Thread implementation!
-     */
-    if (vector_id == 1)
-        msg = (uint32_t)(0x1 << 20) | 0x1;
-    else
-        msg = (uint32_t)(0x1 << 20);
-#endif
+    uint32_t msg = (uint32_t)(vector_id << 16) |
+                   (vector_id ? RTOS_TX_FLAG : RTOS_RX_FLAG);
+
     env_lock_mutex(&plat_mutex);
     gen_sw_mbox_sendmsg(vector_id, msg);
     env_unlock_mutex(&plat_mutex);
